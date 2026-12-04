@@ -6,7 +6,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { getDb, getConfig, setConfig, auditar } from '../db.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { cfg, configurado, faltantes, REDIRECT_URI, buscarEnDirectorio, probarConfiguracion } from '../services/entraId.js';
+import { cfg, configurado, activo, faltantes, REDIRECT_URI, buscarEnDirectorio, probarConfiguracion } from '../services/entraId.js';
 import { departamentosAdmin, altaAutomatica, rolSugerido } from '../services/roles.js';
 
 const router = Router();
@@ -106,7 +106,7 @@ function estadoSso() {
     },
     secret_vence: vence,
     dias_para_vencer: vence ? Math.round((new Date(vence + 'T00:00:00Z') - hoy) / 86400000) : null,
-    configurado: configurado(), faltan: faltantes(), redirect_uri: c.baseUrl ? REDIRECT_URI() : null,
+    activo: activo(), configurado: configurado(), faltan: faltantes(), redirect_uri: c.baseUrl ? REDIRECT_URI() : null,
     admin_departamentos: departamentosAdmin().join(', '), alta_automatica: altaAutomatica(),
   };
 }
@@ -114,7 +114,7 @@ function estadoSso() {
 router.get('/admin/entra-config', requireAdmin, (req, res) => res.json(estadoSso()));
 
 router.put('/admin/entra-config', requireAdmin, (req, res) => {
-  const { tenant_id, client_id, client_secret, app_base_url, secret_vence, admin_departamentos, alta_automatica } = req.body || {};
+  const { tenant_id, client_id, client_secret, app_base_url, secret_vence, admin_departamentos, alta_automatica, entra_activo } = req.body || {};
   const s = (v) => String(v ?? '').trim();
   if (tenant_id !== undefined && s(tenant_id) && !GUID.test(s(tenant_id))) return res.status(400).json({ error: 'El Id. de inquilino tiene que ser un GUID.' });
   if (client_id !== undefined && s(client_id) && !GUID.test(s(client_id))) return res.status(400).json({ error: 'El Id. de aplicación tiene que ser un GUID.' });
@@ -133,9 +133,10 @@ router.put('/admin/entra-config', requireAdmin, (req, res) => {
   if (secret_vence !== undefined) setConfig('entra_secret_vence', s(secret_vence), 'Vencimiento del secreto de Entra ID');
   if (client_secret !== undefined) setConfig('entra_client_secret', s(client_secret), 'Secreto de cliente de Entra ID (secreto)');
   if (admin_departamentos !== undefined) setConfig('admin_departamentos', s(admin_departamentos), 'Departamentos de Entra que son administradores');
+  if (entra_activo !== undefined) setConfig('entra_activo', entra_activo ? '1' : '0', 'Ingreso con Microsoft habilitado');
   if (alta_automatica !== undefined) setConfig('alta_automatica', alta_automatica ? '1' : '0', 'Alta automática como usuario al entrar con Microsoft');
   auditar(req.user.email, 'config_sso', {
-    tenant_id, client_id, app_base_url, secret_vence, admin_departamentos, alta_automatica,
+    tenant_id, client_id, app_base_url, secret_vence, admin_departamentos, alta_automatica, entra_activo,
     secreto: client_secret === undefined ? 'sin cambios' : (s(client_secret) ? 'cambiado' : 'borrado'),
   });
   res.json(estadoSso());

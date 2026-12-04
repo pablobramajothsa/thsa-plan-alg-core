@@ -23,9 +23,16 @@ export function cfg() {
   };
 }
 
+/** Interruptor del ingreso con Microsoft: permite dejar todo cargado y habilitarlo recién cuando la
+ *  URI de redirección esté registrada en Entra (por ejemplo, al publicar en el servidor de testing). */
+export function activo() {
+  const v = getConfig('entra_activo') || (process.env.ENTRA_ACTIVO || '1').trim();
+  return v !== '0';
+}
+
 export function configurado() {
   const c = cfg();
-  return !!(c.tenant && c.clientId && c.clientSecret && c.baseUrl);
+  return activo() && !!(c.tenant && c.clientId && c.clientSecret && c.baseUrl);
 }
 
 export function faltantes() {

@@ -138,7 +138,9 @@ function pantallaLogin(frag = {}) {
   }
   $('#login').classList.remove('oculto');
   errorLogin(frag.error ? (ERR_LOGIN[frag.error] || 'No se pudo entrar. Probá de nuevo.').replace('{email}', frag.email || 'sin correo') : '');
-  const b = $('#btn-ms'); b.disabled = !ok; b.title = ok ? '' : 'El ingreso con Microsoft no está configurado en este servidor';
+  const b = $('#btn-ms'); b.disabled = !ok; b.classList.toggle('oculto', !!(S.sso && S.sso.activo === false));
+  b.title = ok ? '' : 'El ingreso con Microsoft no está configurado en este servidor';
+  $('.login__sep').textContent = b.classList.contains('oculto') ? 'Ingresá con tu usuario y contraseña' : 'o con usuario y contraseña';
   (ok ? b : $('#form-login [name=email]')).focus();
 }
 async function irAMicrosoft(silencioso) {
@@ -614,6 +616,7 @@ function vSso() {
   return `${venc}<div class="th-split"><section class="th-card"><div class="th-card__header"><div><h2 class="th-card__title">Registro de la aplicación en Microsoft Entra ID</h2>
       <p class="th-card__subtitle">Lo que se guarda acá tiene prioridad sobre el archivo .env del servidor. Los cambios rigen desde el próximo ingreso.</p></div></div>
     <form id="form-sso" class="form-sso">
+      <label class="th-check"><input type="checkbox" name="entra_activo"${c.activo ? ' checked' : ''}> Ingreso con Microsoft habilitado <span class="muted">(habilitalo recién cuando la URI de redirección esté registrada en Entra)</span></label>
       <label class="th-field"><span class="th-label">Id. de directorio (inquilino)${org('tenant_id')}</span><input class="th-input" name="tenant_id" value="${esc(c.tenant_id)}" spellcheck="false"></label>
       <label class="th-field"><span class="th-label">Id. de aplicación (cliente)${org('client_id')}</span><input class="th-input" name="client_id" value="${esc(c.client_id)}" spellcheck="false"></label>
       <label class="th-field"><span class="th-label">Secreto de cliente${org('secret')}</span><input class="th-input" name="client_secret" type="password" autocomplete="new-password" placeholder="${c.secret_configurado ? 'Guardado (' + esc(c.secret_masked) + '). Dejalo vacío para no cambiarlo.' : 'Sin cargar'}"></label>
@@ -625,7 +628,7 @@ function vSso() {
       <div class="th-toolbar__actions"><button class="th-btn th-btn--primario" type="submit">Guardar</button><button class="th-btn th-btn--secundario" type="button" data-act="sso-probar">Probar conexión con Microsoft</button></div>
       <div id="sso-prueba"></div></form></section>
     <aside class="th-stack"><section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Estado</h2></div>
-      <p>${c.configurado ? '<span class="th-status th-status--ok">Configurado</span>' :`<span class="th-status th-status--error">Incompleto</span> <span class="muted">Falta: ${esc((c.faltan || []).join(', '))}</span>`}</p>
+      <p>${c.configurado ? '<span class="th-status th-status--ok">Habilitado</span>' : !c.activo ? `<span class="th-status th-status--neutro">Desactivado</span> <span class="muted">${(c.faltan || []).length ? 'Además falta: ' + esc(c.faltan.join(', ')) : 'Los datos están completos; por ahora se entra solo con contraseña.'}</span>` : `<span class="th-status th-status--error">Incompleto</span> <span class="muted">Falta: ${esc((c.faltan || []).join(', '))}</span>`}</p>
       <h3 class="th-label" style="margin-top:14px">URI de redirección a registrar en Entra (plataforma Web)</h3>
       <code class="ruta">${esc(c.redirect_uri || 'Cargá la dirección pública de la app')}</code>
       <p class="muted" style="margin-top:10px">Permisos delegados: openid, profile, email y User.Read (para leer el departamento). Para buscar en el directorio desde Usuarios hace falta además el permiso de aplicación User.ReadBasic.All con consentimiento del administrador.</p></section></aside></div>`;
@@ -636,6 +639,7 @@ async function guardarSso(f) {
   if (f.secret_vence.value !== (c.secret_vence || '')) body.secret_vence = f.secret_vence.value;
   if (f.client_secret.value.trim()) body.client_secret = f.client_secret.value.trim();
   if (f.alta_automatica.checked !== !!c.alta_automatica) body.alta_automatica = f.alta_automatica.checked;
+  if (f.entra_activo.checked !== !!c.activo) body.entra_activo = f.entra_activo.checked;
   if (!Object.keys(body).length) { toast('No hay cambios para guardar.'); return; }
   try { S.ssoCfg = await api('admin/entra-config', { method: 'PUT', body }); toast('Configuración guardada'); refrescarVista(true); }
   catch (e) { toast(e.message, true); }

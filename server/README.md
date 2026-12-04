@@ -56,6 +56,7 @@ Lo que un administrador guarda en **Administrar → Microsoft (SSO)** tiene prio
 
 | Pantalla | Variable de entorno | Uso |
 |---|---|---|
+| Ingreso con Microsoft habilitado | `ENTRA_ACTIVO` | 1 o 0. Con 0 se entra solo con contraseña. Habilitarlo cuando la URI de redirección esté registrada |
 | Id. de directorio (inquilino) | `ENTRA_TENANT_ID` | Inquilino de Entra ID |
 | Id. de aplicación (cliente) | `ENTRA_CLIENT_ID` | Registro de la aplicación |
 | Secreto de cliente | `ENTRA_CLIENT_SECRET` | Nunca se muestra completo ni llega al navegador |

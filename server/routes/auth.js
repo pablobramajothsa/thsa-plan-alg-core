@@ -8,7 +8,7 @@ import { getDb, auditar } from '../db.js';
 import { firmarSesion, requireAuth } from '../middleware/auth.js';
 import { altaAutomatica, rolSugerido } from '../services/roles.js';
 import {
-  cfg, configurado, faltantes, urlDeInicio, consumirEstado, canjearCodigo,
+  cfg, configurado, activo, faltantes, urlDeInicio, consumirEstado, canjearCodigo,
   validarIdToken, identidadDe, perfilDeGraph, rutaLogin,
 } from '../services/entraId.js';
 
@@ -46,12 +46,12 @@ function volver(res, params) {
 }
 
 router.get('/entra/estado', (req, res) => {
-  res.json({ configurado: configurado(), faltan: configurado() ? [] : faltantes() });
+  res.json({ configurado: configurado(), activo: activo(), faltan: configurado() ? [] : faltantes() });
 });
 
 router.get('/entra/inicio', (req, res) => {
   if (!configurado()) {
-    return res.status(503).json({ error: 'El inicio de sesión con Microsoft no está configurado en este servidor.', faltan: faltantes() });
+    return res.status(503).json({ error: activo() ? 'El inicio de sesión con Microsoft no está configurado en este servidor.' : 'El inicio de sesión con Microsoft está desactivado en este servidor.', faltan: faltantes() });
   }
   res.json({ url: urlDeInicio({ silencioso: req.query.silencioso === '1' }) });
 });
