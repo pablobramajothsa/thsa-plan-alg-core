@@ -92,7 +92,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
 ```
 
-El script verifica Node.js 20+ (lo instala con winget si falta), copia `app\` y `server\` a `C:\Appslg-core`,
+El script verifica Node.js 20+ (lo instala con winget si falta), copia `app\` y `server\` a `C:\Apps\alg-core`,
 instala dependencias, crea `server\.env` con una clave de sesión nueva y el **ingreso con Microsoft apagado**
 (pide el secreto de Microsoft; Enter para cargarlo después), deja el `.env` legible solo por administradores y SYSTEM,
 crea el primer administrador (pide la contraseña) y registra la tarea programada **ALG CORE**, que levanta el servidor
@@ -100,7 +100,7 @@ al iniciar Windows y lo reinicia si se cae. El log queda en `server\logs\servido
 
 | Parámetro | Para qué |
 |---|---|
-| `-Destino` | Carpeta de instalación (por defecto `C:\Appslg-core`) |
+| `-Destino` | Carpeta de instalación (por defecto `C:\Apps\alg-core`) |
 | `-Puerto` | Puerto interno de Node (3000) |
 | `-UrlPublica` | Dirección https de la app; arma la URI de redirección |
 | `-AdminEmail`, `-AdminNombre` | Primer administrador con contraseña |
