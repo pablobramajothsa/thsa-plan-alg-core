@@ -1,12 +1,14 @@
 /**
  * Alta de un usuario desde la consola (por ejemplo, el primer administrador antes de configurar Microsoft).
  * Uso: npm run crear-usuario -- <email> "<nombre>" <admin|usuario> [contraseña]
+ * La contraseña también puede venir en la variable ALG_PASSWORD (así no queda en el historial de comandos).
  */
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { getDb } from '../db.js';
 
-const [email, nombre, rol, password] = process.argv.slice(2);
+const [email, nombre, rol, passArg] = process.argv.slice(2);
+const password = passArg || process.env.ALG_PASSWORD || '';
 if (!email || !nombre || !['admin', 'usuario'].includes(rol)) {
   console.error('Uso: npm run crear-usuario -- <email> "<nombre>" <admin|usuario> [contraseña]');
   process.exit(1);

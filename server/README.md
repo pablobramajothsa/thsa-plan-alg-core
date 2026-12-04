@@ -83,6 +83,38 @@ Otras variables: `PORT` (3000), `NODE_ENV`, `JWT_SECRET`, `ADMIN_EMAILS`, `DATA_
 
 Todo cambio queda en la tabla `auditoria` con fecha, usuario y detalle.
 
+## Instalación en Windows Server (script)
+
+En el servidor, con una copia del repositorio, abrir PowerShell **como administrador** en la raíz del repositorio:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
+```
+
+El script verifica Node.js 20+ (lo instala con winget si falta), copia `app\` y `server\` a `C:\Appslg-core`,
+instala dependencias, crea `server\.env` con una clave de sesión nueva y el **ingreso con Microsoft apagado**
+(pide el secreto de Microsoft; Enter para cargarlo después), deja el `.env` legible solo por administradores y SYSTEM,
+crea el primer administrador (pide la contraseña) y registra la tarea programada **ALG CORE**, que levanta el servidor
+al iniciar Windows y lo reinicia si se cae. El log queda en `server\logs\servidor.log`.
+
+| Parámetro | Para qué |
+|---|---|
+| `-Destino` | Carpeta de instalación (por defecto `C:\Appslg-core`) |
+| `-Puerto` | Puerto interno de Node (3000) |
+| `-UrlPublica` | Dirección https de la app; arma la URI de redirección |
+| `-AdminEmail`, `-AdminNombre` | Primer administrador con contraseña |
+| `-SitioIIS`, `-HostIIS` | Crea un sitio de IIS que hace de proxy inverso (requiere URL Rewrite y ARR); el enlace https con el certificado se agrega a mano |
+| `-AbrirFirewall` | Abre el puerto de Node (solo si se entra directo, sin IIS) |
+| `-SinServicio` | Solo copia, dependencias y `.env` (no requiere administrador) |
+| `-SinPreguntas` | No pregunta el secreto (se carga después) |
+
+Para **actualizar**, se vuelve a correr el mismo comando con la copia nueva del repositorio: detiene la tarea, copia,
+reinstala dependencias y la levanta de nuevo. No toca `.env`, `data\` (la base) ni `logs\`.
+
+Para **habilitar Microsoft** después: registrar `{UrlPublica}/api/auth/entra/callback` en Entra (plataforma Web) y en la
+app, Administrar → Microsoft (SSO) → "Ingreso con Microsoft habilitado".
+
 ## Publicación
 
 **IIS (Windows Server)**: instalar Node 20, URL Rewrite y ARR; correr `npm start` como servicio (por ejemplo con

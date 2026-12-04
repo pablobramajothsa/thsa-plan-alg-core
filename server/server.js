@@ -3,6 +3,7 @@
  * Sirve ../app, protege los datos con sesión y expone la API (ver README.md).
  */
 import 'dotenv/config';
+import './log.js';
 import express from 'express';
 import helmet from 'helmet';
 import path from 'path';
