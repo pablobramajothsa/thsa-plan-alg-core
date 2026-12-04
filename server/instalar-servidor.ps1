@@ -3,8 +3,10 @@
   Instala o actualiza el servidor ALG CORE en un Windows Server.
 
 .DESCRIPTION
-  Ejecutar desde una copia del repositorio en el servidor, en PowerShell como administrador.
-  1. Verifica Node.js 20 o superior (si falta, lo instala con winget).
+  Ejecutar en PowerShell como administrador. Alcanza con tener solo este archivo: si no está dentro de una
+  copia del repositorio, descarga la última versión de GitHub y sigue con la instalación.
+  0. Descarga el repositorio (zip de GitHub; si es privado, pide un token de solo lectura).
+  1. Verifica Node.js 20 o superior (si falta, lo instala con winget o con el instalador oficial de nodejs.org).
   2. Copia app\ y server\ a la carpeta de destino. Conserva server\.env, server\data (la base) y server\logs.
   3. Instala las dependencias de producción.
   4. Si no existe server\.env, lo crea desde .env.example con una clave de sesión nueva y
@@ -15,7 +17,7 @@
   Se puede volver a correr para actualizar: detiene el servidor, copia lo nuevo y lo vuelve a levantar.
 
 .EXAMPLE
-  .\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
+  .\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
 
 .EXAMPLE
   .\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -SitioIIS "ALG CORE" -HostIIS algcore-test.tomashnos.com.ar
@@ -41,7 +43,15 @@ param(
   # Solo copia, instala dependencias y arma el .env: no crea tarea, sitio ni firewall (no requiere administrador).
   [switch]$SinServicio,
   # No pregunta nada (el secreto de Microsoft queda vacío para cargarlo después).
-  [switch]$SinPreguntas
+  [switch]$SinPreguntas,
+  # Repositorio de GitHub (dueño/nombre) y rama de donde se descarga la app.
+  [string]$Repositorio = 'pablobramajothsa/thsa-plan-alg-core',
+  [string]$Rama = 'main',
+  # Token de GitHub de solo lectura (Contents: Read) si el repositorio es privado. Mejor no pasarlo acá:
+  # si hace falta, el script lo pide sin mostrarlo, o lo toma de la variable de entorno GITHUB_TOKEN.
+  [string]$GitHubToken = '',
+  # Descargar el zip desde otra dirección (espejo interno o pruebas) en lugar de GitHub.
+  [string]$ZipUrl = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,19 +79,80 @@ if ($UrlPublica) {
   if ($u.Scheme -ne 'https' -and $u.Host -ne 'localhost') { throw 'La dirección pública tiene que ser https (Microsoft no acepta http salvo en localhost).' }
   $UrlPublica = $UrlPublica.TrimEnd('/')
 }
-if (-not (Test-Path (Join-Path $Origen 'app\index.html')) -or -not (Test-Path (Join-Path $Origen 'server\server.js'))) {
-  throw "No encuentro app\ y server\ en $Origen. Corré el script desde la copia del repositorio."
+
+# ── 0. Código de la app: si este archivo está suelto, se descarga el repositorio ───
+$hayCopia = (Test-Path (Join-Path $Origen 'app\index.html')) -and (Test-Path (Join-Path $Origen 'server\server.js'))
+if (-not $hayCopia) {
+  Paso "Descargando ALG CORE ($Repositorio, rama $Rama)"
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $ProgressPreference = 'SilentlyContinue'
+  $temporal = Join-Path $env:TEMP ('alg-core-' + (Get-Date -Format 'yyyyMMddHHmmss'))
+  New-Item -ItemType Directory -Force -Path $temporal | Out-Null
+  $zip = Join-Path $temporal 'repositorio.zip'
+  $token = $GitHubToken
+  if (-not $token) { $token = $env:GITHUB_TOKEN }
+  $url = $ZipUrl
+  if (-not $url) { $url = "https://api.github.com/repos/$Repositorio/zipball/$Rama" }
+  $intento = 0
+  while ($true) {
+    $intento++
+    $cab = @{ 'User-Agent' = 'instalador-alg-core'; 'Accept' = 'application/vnd.github+json' }
+    if ($token -and -not $ZipUrl) { $cab['Authorization'] = "Bearer $token" }
+    try { Invoke-WebRequest -Uri $url -Headers $cab -OutFile $zip -UseBasicParsing; break }
+    catch {
+      $codigo = 0
+      if ($_.Exception.Response) { $codigo = [int]$_.Exception.Response.StatusCode }
+      # GitHub responde 404 (no 403) a un repositorio privado sin token.
+      if (($codigo -eq 404 -or $codigo -eq 401 -or $codigo -eq 403) -and -not $ZipUrl -and $intento -le 2) {
+        if ($SinPreguntas) { throw "GitHub no entrega $Repositorio ($codigo). Si es privado, pasá un token de solo lectura en la variable GITHUB_TOKEN." }
+        if ($token) { Aviso "GitHub rechazó el token ($codigo). Revisá que tenga acceso de lectura a $Repositorio." }
+        else { Aviso "El repositorio es privado o no existe ($codigo)." }
+        Info 'Pegá un token de GitHub de solo lectura (Settings → Developer settings → Fine-grained tokens,'
+        Info "repositorio $Repositorio, permiso Contents: Read-only). No se guarda en ningún lado."
+        $sec = Read-Host -AsSecureString 'Token de GitHub'
+        $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+        if (-not $token) { throw 'Sin token no se puede descargar un repositorio privado.' }
+        continue
+      }
+      throw "No se pudo descargar $url ($($_.Exception.Message)). Revisá la salida a internet o el proxy del servidor."
+    }
+  }
+  $token = $null
+  Expand-Archive -Path $zip -DestinationPath $temporal -Force
+  $raiz = Get-ChildItem $temporal -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'server\instalar-servidor.ps1') } | Select-Object -First 1
+  if (-not $raiz) { throw 'El zip descargado no tiene server\instalar-servidor.ps1: ¿es el repositorio correcto?' }
+  Info "Descargado en $($raiz.FullName)"
+  # Sigue con el instalador de la versión descargada (puede ser más nuevo que este archivo).
+  $parametros = @{}
+  foreach ($k in $PSBoundParameters.Keys) { if ($k -notin @('GitHubToken', 'ZipUrl')) { $parametros[$k] = $PSBoundParameters[$k] } }
+  try { & (Join-Path $raiz.FullName 'server\instalar-servidor.ps1') @parametros }
+  finally { Remove-Item -Recurse -Force $temporal -ErrorAction SilentlyContinue }
+  return
 }
 
 # ── 1. Node.js ─────────────────────────────────────────────────────────────────
 Paso 'Node.js'
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) {
-  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-    throw 'Falta Node.js 20 o superior y este servidor no tiene winget. Instalalo desde https://nodejs.org y volvé a correr el script.'
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    Info 'No está instalado: lo instalo con winget (Node.js LTS).'
+    [void](Invoke-Nativo 'winget' @('install', '--id', 'OpenJS.NodeJS.LTS', '--source', 'winget', '--silent', '--accept-package-agreements', '--disable-interactivity'))
+  } else {
+    # Windows Server no trae winget: instalador oficial de nodejs.org, verificado con su SHA-256 publicado.
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    $lts = (Invoke-RestMethod -Uri 'https://nodejs.org/dist/index.json' -UseBasicParsing) | Where-Object { $_.lts } | Select-Object -First 1
+    $msiNombre = "node-$($lts.version)-x64.msi"
+    $msi = Join-Path $env:TEMP $msiNombre
+    Info "No está instalado: descargo Node.js $($lts.version) LTS de nodejs.org."
+    Invoke-WebRequest -Uri "https://nodejs.org/dist/$($lts.version)/$msiNombre" -OutFile $msi -UseBasicParsing
+    $sumas = (Invoke-WebRequest -Uri "https://nodejs.org/dist/$($lts.version)/SHASUMS256.txt" -UseBasicParsing).Content
+    $esperado = (($sumas -split "`n") | Where-Object { $_ -match [regex]::Escape($msiNombre) + '$' } | Select-Object -First 1) -replace '\s.*$', ''
+    if (-not $esperado -or (Get-FileHash $msi -Algorithm SHA256).Hash -ne $esperado.ToUpper()) { Remove-Item $msi -Force; throw 'El instalador de Node.js no coincide con el SHA-256 publicado; no se instala.' }
+    $p = Start-Process msiexec.exe -ArgumentList @('/i', "`"$msi`"", '/qn', '/norestart') -Wait -PassThru
+    Remove-Item $msi -Force -ErrorAction SilentlyContinue
+    if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "La instalación de Node.js terminó con código $($p.ExitCode)." }
   }
-  Info 'No está instalado: lo instalo con winget (Node.js LTS).'
-  [void](Invoke-Nativo 'winget' @('install', '--id', 'OpenJS.NodeJS.LTS', '--source', 'winget', '--silent', '--accept-package-agreements', '--disable-interactivity'))
   $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
   $node = Get-Command node -ErrorAction SilentlyContinue
   if (-not $node) { throw 'No se pudo instalar Node.js con winget. Instalalo a mano desde https://nodejs.org.' }
