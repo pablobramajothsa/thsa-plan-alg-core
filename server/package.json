@@ -5,7 +5,9 @@
   "description": "Servidor de la app ALG CORE: sirve la app, guarda resultados y autentica con Microsoft (estándar SSO THSA).",
   "type": "module",
   "main": "server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "crear-usuario": "node scripts/crearUsuario.js"
@@ -17,5 +19,8 @@
     "express": "^5.2.1",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }
