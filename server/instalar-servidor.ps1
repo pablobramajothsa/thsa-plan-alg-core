@@ -176,11 +176,13 @@ if (-not $SinServicio) {
 # ── 3. Copia de archivos ──────────────────────────────────────────────────────
 Paso "Copiando la app a $Destino"
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null
-foreach ($d in @('app', 'server')) {
-  # /MIR deja el destino igual al origen, salvo lo excluido: la base, los logs, las dependencias y el .env no se tocan.
-  robocopy (Join-Path $Origen $d) (Join-Path $Destino $d) /MIR /XD node_modules data logs /XF .env /R:2 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
-  if ($LASTEXITCODE -ge 8) { throw "Falló la copia de $d (robocopy devolvió $LASTEXITCODE)." }
-}
+# /MIR deja el destino igual al origen. En server\ se excluyen la base (data), los logs, las dependencias y el .env,
+# que no se tocan. app\ se copia entera: su carpeta data\ son los casos, pruebas y plan exportados.
+$comunes = @('/MIR', '/R:2', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+robocopy (Join-Path $Origen 'app') (Join-Path $Destino 'app') @comunes | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Falló la copia de app (robocopy devolvió $LASTEXITCODE)." }
+robocopy (Join-Path $Origen 'server') $ServerDir @comunes /XD node_modules data logs /XF .env | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Falló la copia de server (robocopy devolvió $LASTEXITCODE)." }
 $global:LASTEXITCODE = 0
 Info 'Archivos copiados.'
 
