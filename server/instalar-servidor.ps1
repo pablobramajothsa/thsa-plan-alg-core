@@ -13,14 +13,17 @@
      el ingreso con Microsoft APAGADO (ENTRA_ACTIVO=0). Solo administradores y SYSTEM pueden leerlo.
   5. Opcional: crea el primer administrador con contraseña (-AdminEmail).
   6. Registra una tarea programada que levanta el servidor al iniciar Windows y lo reinicia si se cae.
-  7. Opcional: sitio de IIS como proxy inverso (-SitioIIS) y regla de firewall (-AbrirFirewall).
+  7. Con -UrlPublica https: sitio de IIS para ese nombre que reenvía a Node, enlace https con el certificado
+     del servidor que corresponda (por ejemplo *.tomashnos.com.ar) y redirección de http a https.
+     Requiere los módulos URL Rewrite y Application Request Routing (ARR) de IIS.
+  8. Opcional: regla de firewall para entrar directo a Node (-AbrirFirewall).
   Se puede volver a correr para actualizar: detiene el servidor, copia lo nuevo y lo vuelve a levantar.
 
 .EXAMPLE
   .\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
 
 .EXAMPLE
-  .\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -SitioIIS "ALG CORE" -HostIIS algcore-test.tomashnos.com.ar
+  .\instalar-servidor.ps1 -UrlPublica https://testpac.tomashnos.com.ar
 #>
 [CmdletBinding()]
 param(
@@ -35,9 +38,12 @@ param(
   [string]$AdminNombre = '',
   # Nombre de la tarea programada.
   [string]$NombreTarea = 'ALG CORE',
-  # Si se indica, crea o actualiza un sitio de IIS que reenvía todo a Node (requiere URL Rewrite y ARR).
+  # Sitio de IIS que reenvía todo a Node. Con -UrlPublica https se arma solo ('ALG CORE', nombre de la dirección).
   [string]$SitioIIS = '',
   [string]$HostIIS = '',
+  # Huella del certificado para el enlace https. Si no se indica, se busca en el almacén del equipo uno vigente
+  # para el nombre (o comodín, por ejemplo *.tomashnos.com.ar) y se usa el que vence más tarde.
+  [string]$CertThumbprint = '',
   # Abre el puerto de Node en el firewall (solo si se entra directo, sin IIS).
   [switch]$AbrirFirewall,
   # Solo copia, instala dependencias y arma el .env: no crea tarea, sitio ni firewall (no requiere administrador).
@@ -78,6 +84,11 @@ if ($UrlPublica) {
   if (-not [Uri]::TryCreate($UrlPublica, [UriKind]::Absolute, [ref]$u)) { throw "La dirección pública '$UrlPublica' no es válida." }
   if ($u.Scheme -ne 'https' -and $u.Host -ne 'localhost') { throw 'La dirección pública tiene que ser https (Microsoft no acepta http salvo en localhost).' }
   $UrlPublica = $UrlPublica.TrimEnd('/')
+  # Dirección https real: se publica por IIS con ese nombre.
+  if ($u.Scheme -eq 'https' -and $u.Host -ne 'localhost') {
+    if (-not $HostIIS) { $HostIIS = $u.Host }
+    if (-not $SitioIIS -and -not $SinServicio) { $SitioIIS = 'ALG CORE' }
+  }
 }
 
 # ── 0. Código de la app: si este archivo está suelto, se descarga el repositorio ───
@@ -281,25 +292,66 @@ for ($i = 0; $i -lt 20 -and -not $salud; $i++) {
 if (-not $salud) { throw "El servidor no respondió en http://localhost:$Puerto. Revisá $ServerDir\logs\servidor.log" }
 Info "Servidor respondiendo en http://localhost:$Puerto (ingreso con Microsoft: $(if ($salud.sso) { 'habilitado' } else { 'apagado' }))."
 
-# ── 8. IIS como proxy inverso (opcional) ──────────────────────────────────────
+# ── 8. IIS como proxy inverso ─────────────────────────────────────────────────
 if ($SitioIIS) {
-  Paso "Sitio de IIS '$SitioIIS'"
-  if (-not (Test-Path "$env:windir\System32\inetsrv\rewrite.dll")) { throw 'Falta el módulo URL Rewrite de IIS. Instalalo y volvé a correr el script.' }
-  if (-not (Test-Path "$env:ProgramFiles\IIS\Application Request Routing")) { throw 'Falta Application Request Routing (ARR) de IIS. Instalalo y volvé a correr el script.' }
+  Paso "Sitio de IIS '$SitioIIS'$(if ($HostIIS) { " para $HostIIS" })"
+  $appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+  if (-not (Test-Path $appcmd)) { throw 'IIS no está instalado en este servidor.' }
+  if (-not (Test-Path "$env:windir\System32\inetsrv\rewrite.dll")) { throw 'Falta el módulo URL Rewrite de IIS (https://www.iis.net/downloads/microsoft/url-rewrite). Instalalo y volvé a correr el script.' }
+  if (-not (Test-Path "$env:ProgramFiles\IIS\Application Request Routing")) { throw 'Falta Application Request Routing (ARR) de IIS (https://www.iis.net/downloads/microsoft/application-request-routing). Instalalo y volvé a correr el script.' }
   Import-Module WebAdministration
-  & "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/proxy /enabled:"True" /preserveHostHeader:"True" /commit:apphost | Out-Null
+  # Habilita el proxy de ARR (es la única opción global que se toca; no cambia otros sitios del servidor).
+  [void](Invoke-Nativo $appcmd @('set', 'config', '-section:system.webServer/proxy', '/enabled:True', '/commit:apphost'))
+  # Permite que el sitio avise a Node que la conexión original fue https (si ya estaba, appcmd avisa y sigue).
+  [void](Invoke-Nativo $appcmd @('set', 'config', '-section:system.webServer/rewrite/allowedServerVariables', "/+[name='HTTP_X_FORWARDED_PROTO']", '/commit:apphost'))
+
+  # Certificado para https
+  $cert = $null
+  if ($HostIIS) {
+    if ($CertThumbprint) {
+      $cert = Get-Item ("Cert:\LocalMachine\My\" + ($CertThumbprint -replace '\s', '')) -ErrorAction SilentlyContinue
+      if (-not $cert) { throw "No encuentro el certificado $CertThumbprint en Equipo local → Personal." }
+    } else {
+      $comodin = '*.' + (($HostIIS -split '\.', 2)[1])
+      $cert = Get-ChildItem Cert:\LocalMachine\My | Where-Object {
+        $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and
+        (@($_.DnsNameList | ForEach-Object { $_.Unicode }) | Where-Object { $_ -eq $HostIIS -or $_ -eq $comodin })
+      } | Sort-Object NotAfter -Descending | Select-Object -First 1
+    }
+    if ($cert) {
+      Info "Certificado: $($cert.Subject) · vence $($cert.NotAfter.ToString('dd/MM/yyyy'))"
+      $dias = [int]($cert.NotAfter - (Get-Date)).TotalDays
+      if ($dias -le 60) { Aviso "El certificado vence en $dias días: cuando se renueve, volvé a correr el script para enlazar el nuevo." }
+    } else {
+      Aviso "No hay un certificado vigente para $HostIIS en Equipo local → Personal: el sitio queda solo con http."
+    }
+  }
+
+  # web.config: con https, primero redirige http → https; después reenvía todo a Node.
   $iisDir = Join-Path $Destino 'iis'
   New-Item -ItemType Directory -Force -Path $iisDir | Out-Null
+  $reglaHttps = ''
+  if ($cert) {
+    $reglaHttps = @"
+        <rule name="ALG CORE http a https" stopProcessing="true">
+          <match url="(.*)" />
+          <conditions><add input="{HTTPS}" pattern="off" /></conditions>
+          <action type="Redirect" url="https://{HTTP_HOST}/{R:1}" redirectType="Permanent" />
+        </rule>
+"@
+  }
+  $proto = 'http'
+  if ($cert) { $proto = 'https' }
   $webConfig = @"
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <system.webServer>
     <rewrite>
       <rules>
-        <rule name="ALG CORE a Node" stopProcessing="true">
+$reglaHttps        <rule name="ALG CORE a Node" stopProcessing="true">
           <match url="(.*)" />
           <serverVariables>
-            <set name="HTTP_X_FORWARDED_PROTO" value="https" />
+            <set name="HTTP_X_FORWARDED_PROTO" value="$proto" />
           </serverVariables>
           <action type="Rewrite" url="http://localhost:$Puerto/{R:1}" />
         </rule>
@@ -310,17 +362,36 @@ if ($SitioIIS) {
 </configuration>
 "@
   [IO.File]::WriteAllText((Join-Path $iisDir 'web.config'), $webConfig, $utf8)
-  # Permite que el sitio fije X-Forwarded-Proto.
-  & "$env:windir\System32\inetsrv\appcmd.exe" set config -section:system.webServer/rewrite/allowedServerVariables /+"[name='HTTP_X_FORWARDED_PROTO']" /commit:apphost 2>$null | Out-Null
+
+  # Sitio y enlaces
   if (-not (Get-Website -Name $SitioIIS -ErrorAction SilentlyContinue)) {
     if ($HostIIS) { New-Website -Name $SitioIIS -PhysicalPath $iisDir -HostHeader $HostIIS -Port 80 | Out-Null }
     else { New-Website -Name $SitioIIS -PhysicalPath $iisDir -Port 80 | Out-Null }
-    Info "Sitio creado con enlace http en el puerto 80$(if ($HostIIS) { " para $HostIIS" })."
+    Info 'Sitio creado.'
   } else {
     Set-ItemProperty "IIS:\Sites\$SitioIIS" -Name physicalPath -Value $iisDir
+    if ($HostIIS -and -not (Get-WebBinding -Name $SitioIIS -Protocol http -Port 80 -HostHeader $HostIIS)) {
+      New-WebBinding -Name $SitioIIS -Protocol http -Port 80 -HostHeader $HostIIS | Out-Null
+    }
     Info 'Sitio existente actualizado.'
   }
-  Aviso 'Agregá el enlace https con el certificado del dominio en el Administrador de IIS (Sitios → Enlaces).'
+  if ($cert) {
+    $enlace = Get-WebBinding -Name $SitioIIS -Protocol https -Port 443 -HostHeader $HostIIS
+    if (-not $enlace) {
+      New-WebBinding -Name $SitioIIS -Protocol https -Port 443 -HostHeader $HostIIS -SslFlags 1 | Out-Null   # 1 = SNI
+      $enlace = Get-WebBinding -Name $SitioIIS -Protocol https -Port 443 -HostHeader $HostIIS
+    }
+    $enlace.AddSslCertificate($cert.Thumbprint, 'My')
+    Info "Enlace https://$HostIIS con el certificado $($cert.Thumbprint)."
+  }
+  if ((Get-Website -Name $SitioIIS).State -ne 'Started') { Start-Website -Name $SitioIIS }
+
+  # Prueba a través de IIS (este servidor resuelve el nombre por DNS o por su archivo hosts)
+  if ($HostIIS) {
+    $urlPrueba = "${proto}://$HostIIS/api/salud"
+    try { $r = Invoke-RestMethod -Uri $urlPrueba -TimeoutSec 10; if ($r.ok) { Info "IIS responde: $urlPrueba" } }
+    catch { Aviso "No pude probar $urlPrueba desde el servidor ($($_.Exception.Message)). Probalo desde un navegador." }
+  }
 }
 
 # ── 9. Firewall (opcional) ────────────────────────────────────────────────────

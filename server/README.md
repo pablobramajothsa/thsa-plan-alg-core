@@ -104,7 +104,8 @@ al iniciar Windows y lo reinicia si se cae. El log queda en `server\logs\servido
 | `-Puerto` | Puerto interno de Node (3000) |
 | `-UrlPublica` | Dirección https de la app; arma la URI de redirección |
 | `-AdminEmail`, `-AdminNombre` | Primer administrador con contraseña |
-| `-SitioIIS`, `-HostIIS` | Crea un sitio de IIS que hace de proxy inverso (requiere URL Rewrite y ARR); el enlace https con el certificado se agrega a mano |
+| `-SitioIIS`, `-HostIIS` | Sitio de IIS que reenvía a Node. Con `-UrlPublica` https se arma solo: sitio "ALG CORE" para ese nombre, enlace https (SNI) con el certificado vigente del equipo para el nombre o su comodín, y redirección http → https. Requiere URL Rewrite y ARR |
+| `-CertThumbprint` | Elegir el certificado a mano en lugar de buscarlo |
 | `-AbrirFirewall` | Abre el puerto de Node (solo si se entra directo, sin IIS) |
 | `-SinServicio` | Solo copia, dependencias y `.env` (no requiere administrador) |
 | `-SinPreguntas` | No pregunta el secreto (se carga después) |
