@@ -85,11 +85,11 @@ Todo cambio queda en la tabla `auditoria` con fecha, usuario y detalle.
 
 ## Instalación en Windows Server (script)
 
-En el servidor, con una copia del repositorio, abrir PowerShell **como administrador** en la raíz del repositorio:
+Alcanza con copiar **solo** `server\instalar-servidor.ps1` al servidor: si no está dentro de una copia del repositorio, descarga la última versión de GitHub (rama `main`) y sigue. Si el repositorio es privado, pide un token de GitHub de solo lectura (fine-grained, permiso *Contents: Read-only* sobre este repositorio), que no se guarda. Abrir PowerShell **como administrador** en la carpeta del script:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\server\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
+.\instalar-servidor.ps1 -UrlPublica https://algcore-test.tomashnos.com.ar -AdminEmail persona@tomashnos.com.ar -AdminNombre "Nombre Apellido"
 ```
 
 El script verifica Node.js 20+ (lo instala con winget si falta), copia `app\` y `server\` a `C:\Apps\alg-core`,
@@ -108,8 +108,10 @@ al iniciar Windows y lo reinicia si se cae. El log queda en `server\logs\servido
 | `-AbrirFirewall` | Abre el puerto de Node (solo si se entra directo, sin IIS) |
 | `-SinServicio` | Solo copia, dependencias y `.env` (no requiere administrador) |
 | `-SinPreguntas` | No pregunta el secreto (se carga después) |
+| `-Repositorio`, `-Rama` | De dónde se descarga (por defecto `pablobramajothsa/thsa-plan-alg-core`, `main`) |
+| `-ZipUrl` | Descargar el zip de otra dirección (espejo interno) |
 
-Para **actualizar**, se vuelve a correr el mismo comando con la copia nueva del repositorio: detiene la tarea, copia,
+Para **actualizar**, se vuelve a correr el mismo comando (descarga la última versión): detiene la tarea, copia,
 reinstala dependencias y la levanta de nuevo. No toca `.env`, `data\` (la base) ni `logs\`.
 
 Para **habilitar Microsoft** después: registrar `{UrlPublica}/api/auth/entra/callback` en Entra (plataforma Web) y en la
