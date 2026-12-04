@@ -1,0 +1,13 @@
+# Export completo de ALG (varios GB): no se versiona
+Tablas_DB/
+# Resúmenes intermedios y bases temporales de DuckDB
+datos/
+*.duckdb
+*.duckdb.wal
+# Archivos temporales de Office y entorno local
+~$*
+.claude/
+__pycache__/
+*.pyc
+.venv/
+venv/

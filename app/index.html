@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALG CORE · Casos de uso y pruebas</title>
+<link rel="icon" href="logos/th_isotipo_color.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Catamaran:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="th-app.css">
+<style>
+/* Extensiones de la app ALG CORE sobre el shell TH */
+.th-content{max-width:1600px}
+.toolbar-card{margin-bottom:16px}
+.det{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto}
+.det h3{margin:16px 0 6px;font-size:12px;font-weight:600;color:var(--texto-label)}
+.det p,.det pre{margin:0;white-space:pre-wrap;font:inherit;color:var(--texto)}
+.det .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.det .meta{margin-top:10px;font-size:11.5px;color:var(--texto-tenue)}
+.det .form{display:grid;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--borde)}
+.det .acciones{display:flex;gap:8px;flex-wrap:wrap}
+.th-table tbody tr{cursor:pointer}
+.th-table tbody tr.sel td{background:var(--verde-suave);box-shadow:inset 0 1px 0 var(--verde-principal),inset 0 -1px 0 var(--verde-principal)}
+.th-table td.wrap{white-space:normal;min-width:220px;max-width:420px}
+.th-table td.id{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--verde-oscuro);font-weight:600}
+.th-table.plain tbody tr{cursor:default}
+.muted{color:var(--texto-tenue)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:12px}
+.bar__track{position:relative;height:14px;border-radius:7px;background:var(--superficie-tenue);overflow:hidden}
+.bar__fill{position:absolute;inset:0 auto 0 0;background:var(--teal)}
+.bar__ok{position:absolute;inset:0 auto 0 0;background:var(--verde-principal)}
+.bar__num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;gap:16px;font-size:11.5px;color:var(--texto-sec);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.cols{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start}
+.list{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.list li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:12.5px}
+.list b{color:var(--verde-oscuro);font-weight:600;font-variant-numeric:tabular-nums}
+.gantt td.tl{position:relative;min-width:620px;padding:0;height:34px}
+.gantt th.tl{position:relative;min-width:620px;padding:0}
+.gantt .m{position:absolute;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.35);font-size:10.5px;padding:11px 0 0 4px;white-space:nowrap}
+.gantt .gl{position:absolute;top:0;bottom:0;border-left:1px dashed var(--borde)}
+.gantt .gb{position:absolute;top:10px;height:14px;border-radius:4px;background:var(--verde-principal)}
+.gantt tr.fase td{background:#eef6f1;font-weight:600;color:var(--verde-oscuro)}
+.gantt tr.fase .gb{background:var(--verde-oscuro);top:12px;height:10px}
+.gantt .hito{position:absolute;top:10px;width:14px;height:14px;background:var(--amarillo);transform:translateX(-7px) rotate(45deg);border-radius:2px}
+.gantt select{height:30px;font-size:12px;padding:0 6px;border:1px solid var(--borde-input);border-radius:6px;background:#fff}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:180px;margin-top:8px}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--texto-sec);gap:4px}
+.months span.b{width:100%;border-radius:4px 4px 0 0;background:var(--teal)}
+.months span.b.hi{background:var(--rojo)}
+.months span.b.lo{background:var(--verde-principal)}
+.th-toast{position:fixed;right:20px;bottom:20px;z-index:60;max-width:360px;padding:12px 16px;border-radius:8px;background:var(--verde-oscuro);color:#fff;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.th-toast.err{background:#9c3322}
+.loading{padding:48px 16px;text-align:center;color:var(--texto-sec)}
+.th-segmented button{min-height:36px;padding:0 12px;border:0;background:none;cursor:pointer;font-size:12px}
+.th-segmented button[aria-pressed=true]{background:var(--verde-principal);color:#fff}
+.mb{margin-bottom:16px}
+@media (max-width:1100px){.det{position:static;max-height:none}}
+@media print{.det{position:static}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
+  <symbol id="i-libro" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="th-app" data-sidebar="collapsed">
+  <aside class="th-sidebar" id="th-sidebar" aria-label="Menú principal">
+    <a class="th-brand" href="#inicio" aria-label="Tomás Hnos. — ALG CORE, ir al inicio">
+      <span class="th-brand__tile"><img src="logos/th_mosaico_blanco.png" alt=""></span>
+      <span class="th-brand__text"><span class="th-brand__name">Tomás Hnos.</span><span class="th-brand__app">ALG CORE · Nuevo ERP</span></span>
+    </a>
+    <nav class="th-nav">
+      <ul>
+        <li><a class="th-nav__link" href="#inicio"><svg class="th-icon"><use href="#i-inicio"/></svg><span class="th-nav__label">Inicio</span></a></li>
+        <li class="th-nav__group">
+          <button class="th-nav__link" type="button" aria-expanded="true"><svg class="th-icon"><use href="#i-libro"/></svg><span class="th-nav__label">Casos de uso</span><svg class="th-icon th-nav__chevron"><use href="#i-chevron"/></svg></button>
+          <ul class="th-nav__sub">
+            <li><a class="th-nav__link" href="#catalogo"><span class="th-nav__label">Catálogo</span></a></li>
+            <li><a class="th-nav__link" href="#procesos"><span class="th-nav__label">Procesos N1</span></a></li>
+          </ul>
+        </li>
+        <li class="th-nav__group">
+          <button class="th-nav__link" type="button" aria-expanded="true"><svg class="th-icon"><use href="#i-check"/></svg><span class="th-nav__label">Scripts de prueba</span><svg class="th-icon th-nav__chevron"><use href="#i-chevron"/></svg></button>
+          <ul class="th-nav__sub">
+            <li><a class="th-nav__link" href="#pruebas-it"><span class="th-nav__label">Pruebas IT</span></a></li>
+            <li><a class="th-nav__link" href="#e2e"><span class="th-nav__label">Ciclos E2E</span></a></li>
+            <li><a class="th-nav__link" href="#uat"><span class="th-nav__label">Pruebas UAT</span></a></li>
+            <li><a class="th-nav__link" href="#defectos"><span class="th-nav__label">Defectos</span></a></li>
+            <li><a class="th-nav__link" href="#datos"><span class="th-nav__label">Datos de prueba</span></a></li>
+          </ul>
+        </li>
+        <li class="th-nav__group">
+          <button class="th-nav__link" type="button" aria-expanded="true"><svg class="th-icon"><use href="#i-calendario"/></svg><span class="th-nav__label">Plan</span><svg class="th-icon th-nav__chevron"><use href="#i-chevron"/></svg></button>
+          <ul class="th-nav__sub">
+            <li><a class="th-nav__link" href="#plan"><span class="th-nav__label">Plan de trabajo</span></a></li>
+            <li><a class="th-nav__link" href="#implementacion"><span class="th-nav__label">Implementación</span></a></li>
+            <li><a class="th-nav__link" href="#estrategia"><span class="th-nav__label">Estrategia de pruebas</span></a></li>
+            <li><a class="th-nav__link" href="#riesgos"><span class="th-nav__label">Riesgos</span></a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+    <div class="th-sidebar__footer">
+      <div class="th-user">
+        <span class="th-avatar" id="u-ini" aria-hidden="true">·</span>
+        <span class="th-user__info"><span class="th-user__name" id="u-name">Invitado</span><span class="th-user__role" id="u-role">Solo consulta</span></span>
+      </div>
+      <div class="th-version">v0.1 · datos ALG al 03/02/2026</div>
+    </div>
+  </aside>
+  <div class="th-backdrop" aria-hidden="true"></div>
+  <div class="th-main">
+    <header class="th-topbar">
+      <a class="th-topbar__brand" href="#inicio" aria-label="Tomás Hnos., ir al inicio">
+        <span class="th-brand__tile"><img src="logos/th_mosaico_blanco.png" alt=""></span><strong>ALG CORE<br>Nuevo ERP</strong>
+      </a>
+      <button class="th-iconbtn th-toggle" type="button" data-th-toggle aria-controls="th-sidebar" aria-expanded="false" aria-label="Expandir menú" title="Mostrar / ocultar menú  [ ]"><svg class="th-icon"><use href="#i-panel"/></svg></button>
+      <div class="th-topbar__title th-topbar__hide-sm">
+        <nav class="th-breadcrumb" aria-label="Ubicación"><span id="bc-grupo">ALG CORE</span><span>/</span><span id="bc-pag">Inicio</span></nav>
+        <h1 id="titulo">Inicio</h1>
+      </div>
+      <div class="th-topbar__end"><span class="th-status th-status--neutro" id="db-estado">Conectando…</span></div>
+    </header>
+    <main class="th-content" id="main"><div class="loading" id="carga">Cargando casos de uso, pruebas y plan…</div></main>
+  </div>
+</div>
+<script src="th-app.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
