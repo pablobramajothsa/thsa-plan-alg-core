@@ -12,18 +12,23 @@ import { getDb } from './db.js';
 import { requireAuth } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
 import apiRoutes from './routes/api.js';
-import { configurado } from './services/entraId.js';
+import { cfg, configurado } from './services/entraId.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = process.env.APP_DIR || path.join(AQUI, '..', 'app');
 const PORT = Number(process.env.PORT || 3000);
 
 getDb();
+// Con dirección pública https (detrás de IIS) se fuerza https en el navegador. Servida por http (por ejemplo
+// http://servidor:3000 en una prueba) no: si no, el navegador pide los estilos y scripts por https y la página se rompe.
+const esHttps = cfg().baseUrl.startsWith('https://');
 const app = express();
 app.set('trust proxy', 1); // detrás de IIS/ARR o Railway
 app.use(helmet({
+  strictTransportSecurity: esHttps,
   contentSecurityPolicy: {
     directives: {
+      upgradeInsecureRequests: esHttps ? [] : null,
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
