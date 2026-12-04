@@ -57,6 +57,24 @@
 .th-segmented button{min-height:36px;padding:0 12px;border:0;background:none;cursor:pointer;font-size:12px}
 .th-segmented button[aria-pressed=true]{background:var(--verde-principal);color:#fff}
 .mb{margin-bottom:16px}
+.oculto{display:none!important}
+.login{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:var(--crema)}
+.login__card{width:min(420px,100%);background:#fff;border:1px solid var(--borde);border-radius:12px;padding:32px;display:grid;gap:16px;box-shadow:0 12px 32px rgba(2,84,62,.08)}
+.login__logo{height:44px;justify-self:start}
+.login h1{margin:0;font-size:20px;color:var(--verde-oscuro)}
+.login p{margin:0;color:var(--texto-sec)}
+.login .th-btn{width:100%;justify-content:center}
+.login__sep{display:flex;align-items:center;gap:10px;color:var(--texto-tenue);font-size:11.5px}
+.login__sep::before,.login__sep::after{content:"";flex:1;border-top:1px solid var(--borde)}
+.login form{display:grid;gap:12px}
+.ms{width:16px;height:16px;display:inline-grid;grid-template-columns:1fr 1fr;gap:1px;margin-right:4px}
+.ms i:nth-child(1){background:#f25022}.ms i:nth-child(2){background:#7fba00}.ms i:nth-child(3){background:#00a4ef}.ms i:nth-child(4){background:#ffb900}
+.params td input{height:32px;font-size:12px;padding:0 6px;border:1px solid var(--borde-input);border-radius:6px;width:64px}
+.params td input.ancho{width:180px}
+.params td input.cambio{border-color:var(--verde-principal);background:var(--verde-suave)}
+.params td.err input{border-color:var(--rojo)}
+.form-sso{display:grid;gap:14px;max-width:760px}
+code.ruta{display:block;padding:8px 10px;background:var(--superficie-tenue);border-radius:6px;word-break:break-all;font-size:12px}
 @media (max-width:1100px){.det{position:static;max-height:none}}
 @media print{.det{position:static}}
 </style>
@@ -71,6 +89,8 @@
   <symbol id="i-calendario" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 
@@ -109,12 +129,21 @@
             <li><a class="th-nav__link" href="#riesgos"><span class="th-nav__label">Riesgos</span></a></li>
           </ul>
         </li>
+        <li class="th-nav__group oculto" id="nav-admin">
+          <button class="th-nav__link" type="button" aria-expanded="true"><svg class="th-icon"><use href="#i-escudo"/></svg><span class="th-nav__label">Administrar</span><svg class="th-icon th-nav__chevron"><use href="#i-chevron"/></svg></button>
+          <ul class="th-nav__sub">
+            <li><a class="th-nav__link" href="#parametros"><span class="th-nav__label">Parámetros del plan</span></a></li>
+            <li><a class="th-nav__link" href="#usuarios"><span class="th-nav__label">Usuarios</span></a></li>
+            <li><a class="th-nav__link" href="#sso"><span class="th-nav__label">Microsoft (SSO)</span></a></li>
+          </ul>
+        </li>
       </ul>
     </nav>
     <div class="th-sidebar__footer">
       <div class="th-user">
         <span class="th-avatar" id="u-ini" aria-hidden="true">·</span>
         <span class="th-user__info"><span class="th-user__name" id="u-name">Invitado</span><span class="th-user__role" id="u-role">Solo consulta</span></span>
+        <button class="th-iconbtn th-iconbtn--sidebar th-user__action oculto" id="salir" type="button" aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="th-icon"><use href="#i-salir"/></svg></button>
       </div>
       <div class="th-version">v0.1 · datos ALG al 03/02/2026</div>
     </div>
@@ -133,6 +162,20 @@
       <div class="th-topbar__end"><span class="th-status th-status--neutro" id="db-estado">Conectando…</span></div>
     </header>
     <main class="th-content" id="main"><div class="loading" id="carga">Cargando casos de uso, pruebas y plan…</div></main>
+  </div>
+</div>
+<div class="login oculto" id="login" role="dialog" aria-modal="true" aria-labelledby="login-titulo">
+  <div class="login__card">
+    <img class="login__logo" src="logos/th_horizontal_color.png" alt="Tomás Hnos.">
+    <div><h1 id="login-titulo">ALG CORE · Nuevo ERP</h1><p>Casos de uso, scripts de prueba y plan de implementación.</p></div>
+    <div class="th-alert th-alert--error oculto" id="login-error" role="alert"></div>
+    <button class="th-btn th-btn--primario" type="button" id="btn-ms"><span class="ms" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Entrar con Microsoft</button>
+    <div class="login__sep">o con usuario y contraseña</div>
+    <form id="form-login" autocomplete="on">
+      <label class="th-field"><span class="th-label">Correo</span><input class="th-input" type="email" name="email" autocomplete="username" required></label>
+      <label class="th-field"><span class="th-label">Contraseña</span><input class="th-input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="th-btn th-btn--secundario" type="submit">Entrar</button>
+    </form>
   </div>
 </div>
 <script src="th-app.js"></script>

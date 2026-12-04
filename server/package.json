@@ -1,0 +1,21 @@
+{
+  "name": "thsa-alg-core-server",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Servidor de la app ALG CORE: sirve la app, guarda resultados y autentica con Microsoft (estándar SSO THSA).",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "crear-usuario": "node scripts/crearUsuario.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.8.0",
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "^9.0.3"
+  }
+}

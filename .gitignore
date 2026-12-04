@@ -11,3 +11,9 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# Servidor: dependencias, base local y secretos
+server/node_modules/
+server/data/
+*.env
+.env
+!*.env.example

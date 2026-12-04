@@ -89,7 +89,7 @@ for t in G["TAREAS"]:
         fase = t[0]
         tareas.append({"id": t[0], "tipo": "Fase", "nombre": t[2]})
     else:
-        tareas.append({"id": t[0], "tipo": t[1], "nombre": t[2], "resp": t[3], "entregable": t[4], "pred": t[5], "dur": t[7],
+        tareas.append({"id": t[0], "tipo": t[1], "nombre": t[2], "resp": t[3], "entregable": t[4], "pred": t[5], "des": t[6], "dur": t[7],
                        "ini": s(ini[t[0]]), "fin": s(fin[t[0]]), "fase": fase})
 for t in tareas:
     if t["tipo"] == "Fase":
@@ -103,15 +103,16 @@ plan = {
     "estrategia": [list(x) for x in G["estr"]], "gng": [list(x) for x in G["gng"]], "contingencia": [list(x) for x in G["cont"]],
     "migracion": [[f"MIG-{i:02d}", t, o, n, ", ".join(tb), round(sum(G["TAB_MB"].get(x, 0) or 0 for x in tb), 1), c, v]
                   for i, (t, o, n, tb, c, v) in enumerate(G["MIG"], 1)],
-    "cutover": [[f"CUT-{i:02d}", et, (f"D{d:+d}" if d else "D"), s(OBJ + datetime.timedelta(days=d)), act, resp]
+    "cutover": [[f"CUT-{i:02d}", et, (f"D{d:+d}" if d else "D"), s(OBJ + datetime.timedelta(days=d)), act, resp, d]
                 for i, (d, et, act, resp) in enumerate(G["CUT"], 1)],
     "riesgos": [[f"R-{i:02d}"] + list(x) for i, x in enumerate(G["RIES"], 1)],
     "estrategia_pruebas": [list(x) for x in G["comp"]], "severidad": [list(x) for x in G["sev"]], "circuito": [list(x) for x in G["circ"]],
     "interfaces": [list(x) for x in G["INTF"]],
     "rendimiento": [[a, b.replace(",", "."), c, d] for a, b, c, d in G["PERF"]],
-    "ciclos": [{"id": "IT1", "nombre": "Funcional por proceso", **F("3.1")}, {"id": "IT2", "nombre": "Integrada (E2E)", **F("3.3")},
-               {"id": "IT3", "nombre": "Regresión, migración y rendimiento", **F("3.5")},
-               {"id": "UAT1", "nombre": "Escenarios por negocio y E2E", **F("4.3")}, {"id": "UAT2", "nombre": "Regresión, día típico y cierre de mes", **F("4.5")}],
+    "ciclos": [{"id": "IT1", "tarea": "3.1", "nombre": "Funcional por proceso", **F("3.1")}, {"id": "IT2", "tarea": "3.3", "nombre": "Integrada (E2E)", **F("3.3")},
+               {"id": "IT3", "tarea": "3.5", "nombre": "Regresión, migración y rendimiento", **F("3.5")},
+               {"id": "UAT1", "tarea": "4.3", "nombre": "Escenarios por negocio y E2E", **F("4.3")},
+               {"id": "UAT2", "tarea": "4.5", "nombre": "Regresión, día típico y cierre de mes", **F("4.5")}],
     "vol": G["VOL"], "meses": G["MESES"],
     "hallazgos": [[s(r[0]), s(r[1])] for r in hal],
     "usuarios_clave": {k: list(v.keys()) for k, v in G["RESP_NEG"].items()},

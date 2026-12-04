@@ -1,7 +1,10 @@
 /* ALG CORE · Casos de uso, scripts de prueba y plan (Tomás Hnos.)
    Datos fijos: data/*.json (exportados de las planillas con scripts/04_exportar_app.py).
-   Datos compartidos (si la página corre como artefacto de Claude con base): colecciones
-   val (validación de casos), ejec (ejecución de pruebas), def (defectos), est (estado de tareas/riesgos/cutover). */
+   Registros (val: validación de casos, ejec: ejecución de pruebas, def: defectos, est: estados del plan).
+   La misma página funciona de tres maneras:
+     - servidor propio (server/): ingreso con Microsoft o contraseña, API en api/*, roles admin / usuario;
+     - artefacto de Claude con base compartida (window.claude);
+     - archivos estáticos: solo consulta. */
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +28,13 @@ const CLS = { OK: 'ok', Validado: 'ok', Cerrado: 'ok', Terminada: 'ok', Cumple: 
   Crítica: 'error', Alta: 'error', Media: 'aviso', Baja: 'neutro', 'Sin evidencia ALG': 'neutro', Abierto: 'aviso' };
 const st = (v) => `<span class="th-status th-status--${CLS[v] || 'neutro'}">${esc(v || 'Pendiente')}</span>`;
 
-const S = { db: null, user: null, uid: '', names: {}, val: {}, ejec: {}, def: {}, est: {}, f: {}, pag: {}, sel: {}, nuevoDef: null, vista: '' };
+const S = { modo: '', db: null, user: null, uid: '', names: {}, val: {}, ejec: {}, def: {}, est: {}, f: {}, pag: {}, sel: {}, nuevoDef: null, vista: '',
+  token: '', yo: null, sso: null, plancfg: {}, plancfgTxt: '{}', borr: null, usuarios: null, ssoCfg: null, dirRes: [] };
+const esAdmin = () => S.modo === 'api' && S.yo && S.yo.rol === 'admin';
+// ¿Puede registrar en esta colección? En el servidor, los estados del plan (est) son solo de administradores.
+const puede = col => S.modo === 'api' ? !!S.yo && (col !== 'est' || esAdmin()) : !!S.db;
+const desh = col => puede(col) ? '' : ' disabled';
+const conRegistro = () => !!S.db || S.modo === 'api';
 const main = $('#main');
 
 function toast(msg, err) {
@@ -35,14 +44,15 @@ function toast(msg, err) {
 const objs = j => j.filas.map(r => Object.fromEntries(j.campos.map((c, i) => [c, r[i]])));
 
 // ---------------------------------------------------------------- datos
-let CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, IT = [], CUX = {}, E2EN = {};
+let CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, PLAN_BASE = null, BASE_IDX = {}, IT = [], CUX = {}, E2EN = {};
 async function cargar() {
   const nombres = ['cu', 'procesos', 'e2e', 'uat', 'datos', 'plan'];
   let listos = 0;
-  const res = await Promise.all(nombres.map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); })
+  const res = await Promise.all(nombres.map(n => fetch(`data/${n}.json`, S.token ? { headers: { Authorization: 'Bearer ' + S.token } } : undefined).then(r => { if (!r.ok) throw new Error(n); return r.json(); })
     .then(j => { listos++; $('#carga') && ($('#carga').textContent = `Cargando datos… ${listos} de ${nombres.length}`); return j; })));
   const [cu, pr, e2e, uat, datos, plan] = res;
-  CU = objs(cu); PROC = objs(pr); UAT = objs(uat); DATOS = datos; PLAN = plan;
+  CU = objs(cu); PROC = objs(pr); UAT = objs(uat); DATOS = datos; PLAN_BASE = plan;
+  BASE_IDX = Object.fromEntries(plan.tareas.map(t => [t.id, t])); PLAN = calcPlan(plan, S.plancfg);
   E2E = e2e.filas.map(r => ({ id: r[0], ciclo: r[1], nombre: r[2], negocio: e2e.negocio_app[r[3]] || r[3], paso: r[4], idn1: r[5], n1: r[6], rol: r[7], accion: r[8], datos: r[9], resultado: r[10], control: r[11] }));
   CU.forEach(c => { CUX[c.id] = c; });
   E2E.forEach(p => { (E2EN[p.ciclo] ||= { nombre: p.nombre, negocio: p.negocio, pasos: [] }).pasos.push(p); });
@@ -53,7 +63,144 @@ async function cargar() {
   for (const [cid, e] of Object.entries(E2EN)) IT.push({ key: `IT2-${cid}`, ciclo: 'IT2', id: cid, negocio: e.negocio, idn1: 'E2E', texto: `Ciclo E2E: ${e.nombre} (${e.pasos.length} pasos)`, prioridad: 'Alta', e2e: cid });
 }
 
-// ---------------------------------------------------------------- base compartida
+// ---------------------------------------------------------------- plan: mismas reglas que la hoja Plan de Trabajo
+// Inicio = fin de la predecesora + 3 días (el lunes siguiente) + desfase en semanas; sin predecesora, inicio del
+// proyecto + desfase. Fin = inicio + duración en semanas - 3 días (viernes). Hitos: duración 0, inicio = fin.
+const diso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+function calcPlan(base, ov) {
+  ov = ov || {}; const to = ov.tareas || {};
+  const P = { ...base, inicio: ov.inicio || base.inicio, objetivo: ov.objetivo || base.objetivo, avisos: [] };
+  const T = base.tareas.map(t => ({ ...t, ...(t.tipo !== 'Fase' ? to[t.id] || {} : {}) }));
+  const idx = Object.fromEntries(T.map(t => [t.id, t])), ini = {}, fin = {}, enCurso = new Set(), i0 = dnum(P.inicio);
+  const calc = t => {
+    if (t.id in fin) return;
+    enCurso.add(t.id);
+    const dur = +t.dur || 0, des = +t.des || 0;
+    let p = t.pred ? idx[t.pred] : null;
+    if (t.pred && (!p || p.tipo === 'Fase')) { P.avisos.push(`${t.id}: la predecesora "${t.pred}" no existe o es una fase.`); p = null; }
+    else if (p && enCurso.has(p.id)) { P.avisos.push(`${t.id}: la predecesora ${p.id} forma un circuito (una tarea termina dependiendo de sí misma).`); p = null; }
+    if (p) calc(p);
+    ini[t.id] = p ? fin[p.id] + (dur ? 3 : 0) + 7 * des : i0 + 7 * des;
+    fin[t.id] = dur ? ini[t.id] + 7 * dur - 3 : ini[t.id];
+    enCurso.delete(t.id);
+  };
+  T.forEach(t => { if (t.tipo !== 'Fase') calc(t); });
+  T.forEach(t => { if (t.tipo !== 'Fase') { t.ini = diso(ini[t.id]); t.fin = diso(fin[t.id]); } });
+  T.forEach(t => { if (t.tipo !== 'Fase') return; const h = T.filter(x => x.fase === t.id); if (!h.length) return;
+    t.ini = diso(Math.min(...h.map(x => ini[x.id]))); t.fin = diso(Math.max(...h.map(x => fin[x.id]))); });
+  P.tareas = T;
+  if (fin.H6 != null) P.salida_plan = diso(fin.H6 + 3);
+  P.holgura_sem = Math.round((dnum(P.objetivo) - dnum(P.salida_plan)) / 7 * 10) / 10;
+  P.cutover = base.cutover.map(r => typeof r[6] === 'number' ? [r[0], r[1], r[2], diso(dnum(P.objetivo) + r[6]), r[4], r[5], r[6]] : r);
+  P.ciclos = base.ciclos.map(c => idx[c.tarea] ? { ...c, ini: idx[c.tarea].ini, fin: idx[c.tarea].fin } : c);
+  return P;
+}
+const sem = x => String(x).replace('.', ',');
+
+// ---------------------------------------------------------------- servidor propio: sesión y API
+const TOKEN_KEY = 'algcore.token';
+const almacen = tipo => ({ get: k => { try { return window[tipo].getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v == null) window[tipo].removeItem(k); else window[tipo].setItem(k, v); } catch (e) {} } });
+const LS = almacen('localStorage'), SS = almacen('sessionStorage');
+async function api(ruta, opt = {}) {
+  const r = await fetch('api/' + ruta, { method: opt.method || 'GET', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) },
+    body: opt.body === undefined ? undefined : JSON.stringify(opt.body) });
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (r.status === 401 && S.yo) sesionVencida();
+  if (!r.ok) { const e = new Error((j && j.error) || `El servidor respondió ${r.status}`); e.status = r.status; e.datos = j; throw e; }
+  return j;
+}
+// La vuelta de Microsoft llega a /login#token=… (o #error=…, #sso=no_disponible): se lee y se limpia la dirección.
+function leerFragmento() {
+  const h = location.hash.slice(1), q = /(^|&)(token|error|sso)=/.test(h) ? Object.fromEntries(new URLSearchParams(h)) : {};
+  const ruta = location.pathname.replace(/\/login\/?$/, '/');
+  if (q.token || q.error || q.sso || ruta !== location.pathname) history.replaceState(null, '', ruta + (q.token || q.error || q.sso ? '#inicio' : location.hash));
+  return q;
+}
+const ERR_LOGIN = {
+  no_configurado: 'El ingreso con Microsoft no está configurado en este servidor. Entrá con usuario y contraseña o consultá con Sistemas.',
+  microsoft: 'Microsoft no pudo completar el ingreso. Probá de nuevo.',
+  estado_invalido: 'El intento de ingreso venció o ya se usó. Probá de nuevo.',
+  sin_codigo: 'Microsoft no devolvió la autorización. Probá de nuevo.',
+  sin_email: 'Tu cuenta de Microsoft no tiene un correo asociado. Consultá con Sistemas.',
+  no_habilitado: 'Tu cuenta ({email}) todavía no está habilitada en ALG CORE. Pedile el alta a Sistemas.',
+  desactivado: 'Tu usuario ({email}) está desactivado. Consultá con Sistemas.',
+  fallo_validacion: 'No se pudo validar tu ingreso con Microsoft. Probá de nuevo; si sigue pasando, consultá con Sistemas.',
+  vencida: 'Tu sesión venció. Volvé a entrar.',
+};
+function errorLogin(msg) { const e = $('#login-error'); e.textContent = msg || ''; e.classList.toggle('oculto', !msg); }
+function pantallaLogin(frag = {}) {
+  const ok = !!(S.sso && S.sso.configurado);
+  // Ingreso silencioso (prompt=none) una sola vez por pestaña: si ya hay sesión de Microsoft, entra sin pedir nada.
+  if (ok && !frag.error && !frag.sso && !SS.get('sso-omitir')) {
+    SS.set('sso-omitir', '1'); $('#carga') && ($('#carga').textContent = 'Conectando con Microsoft…'); irAMicrosoft(true); return;
+  }
+  $('#login').classList.remove('oculto');
+  errorLogin(frag.error ? (ERR_LOGIN[frag.error] || 'No se pudo entrar. Probá de nuevo.').replace('{email}', frag.email || 'sin correo') : '');
+  const b = $('#btn-ms'); b.disabled = !ok; b.title = ok ? '' : 'El ingreso con Microsoft no está configurado en este servidor';
+  (ok ? b : $('#form-login [name=email]')).focus();
+}
+async function irAMicrosoft(silencioso) {
+  try { const r = await api('auth/entra/inicio' + (silencioso ? '?silencioso=1' : '')); location.assign(r.url); }
+  catch (e) { $('#login').classList.remove('oculto'); errorLogin(e.message); }
+}
+async function entrar() {
+  $('#login').classList.add('oculto'); errorLogin('');
+  const y = S.yo, n = (y.nombre || y.email || '?').trim();
+  $('#u-name').textContent = n; $('#u-ini').textContent = n[0].toUpperCase();
+  $('#u-role').textContent = esAdmin() ? 'Administrador' : 'Usuario';
+  $('#salir').classList.remove('oculto'); $('#nav-admin').classList.toggle('oculto', !esAdmin());
+  try { const pc = await api('plan-config'); S.plancfg = pc || {}; S.plancfgTxt = JSON.stringify(S.plancfg); } catch (e) { S.plancfg = {}; }
+  if (!PLAN_BASE) await cargar(); else PLAN = calcPlan(PLAN_BASE, S.plancfg);
+  await sincronizar(true);
+  refrescarVista(true);
+  clearInterval(S.poll); S.poll = setInterval(() => { if (!document.hidden) sincronizar(false); }, 20000);
+}
+async function sincronizar(primera) {
+  const est = $('#db-estado');
+  try {
+    const [reg, pc] = await Promise.all([api('registros'), api('plan-config')]);
+    for (const c of ['val', 'ejec', 'def', 'est']) S[c] = (reg && reg[c]) || {};
+    const t = JSON.stringify(pc || {});
+    if (t !== S.plancfgTxt) { S.plancfgTxt = t; S.plancfg = pc || {}; PLAN = calcPlan(PLAN_BASE, S.plancfg); }
+    est.textContent = 'Datos del servidor al día'; est.className = 'th-status th-status--ok';
+    if (!primera) alCambiar();
+  } catch (e) { if (e.status !== 401) { est.textContent = 'Sin conexión con el servidor'; est.className = 'th-status th-status--error'; } }
+}
+function cerrarSesion(motivo) {
+  clearInterval(S.poll); S.yo = null; S.token = ''; LS.set(TOKEN_KEY, null);
+  SS.set('sso-omitir', '1'); // que no vuelva a entrar solo con la sesión de Microsoft
+  $('#salir').classList.add('oculto'); $('#nav-admin').classList.add('oculto');
+  $('#u-name').textContent = 'Invitado'; $('#u-ini').textContent = '·'; $('#u-role').textContent = '';
+  main.innerHTML = ''; pantallaLogin(motivo ? { error: motivo } : {});
+}
+const sesionVencida = () => cerrarSesion('vencida');
+async function iniciar() {
+  const frag = leerFragmento();
+  if (window.claude && typeof window.claude.use === 'function') { S.modo = 'claude'; await cargar(); refrescarVista(true); conectar(); return; }
+  try { const r = await fetch('api/auth/entra/estado', { cache: 'no-store' }); if (r.ok && (r.headers.get('content-type') || '').includes('json')) S.sso = await r.json(); } catch (e) { S.sso = null; }
+  if (!S.sso) { S.modo = 'static'; await cargar(); refrescarVista(true); conectar(); return; }
+  S.modo = 'api';
+  $('#db-estado').textContent = 'Servidor ALG CORE';
+  S.token = frag.token || LS.get(TOKEN_KEY) || '';
+  if (S.token) { try { S.yo = await api('auth/yo'); } catch (e) { S.yo = null; } }
+  if (!S.yo) { S.token = ''; LS.set(TOKEN_KEY, null); pantallaLogin(frag); return; }
+  LS.set(TOKEN_KEY, S.token); SS.set('sso-omitir', null);
+  await entrar();
+}
+$('#btn-ms').addEventListener('click', () => { errorLogin(''); irAMicrosoft(false); });
+$('#form-login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button'); b.disabled = true; errorLogin('');
+  try {
+    const r = await api('auth/login', { method: 'POST', body: { email: f.email.value.trim(), password: f.password.value } });
+    S.token = r.token; S.yo = await api('auth/yo'); LS.set(TOKEN_KEY, S.token); SS.set('sso-omitir', null); f.reset(); await entrar();
+  } catch (err) { errorLogin(err.message); } finally { b.disabled = false; }
+});
+$('#salir').addEventListener('click', () => cerrarSesion());
+
+// ---------------------------------------------------------------- base compartida (artefacto de Claude)
 function docsOf(snap) {
   const arr = Array.isArray(snap) ? snap : (snap && (snap.docs || snap.items)) || [];
   return arr.map(d => { const data = typeof d.data === 'function' ? d.data() : (d.data ?? d); return { id: d.id ?? (d.ref && d.ref.id) ?? '', data: data || {} }; });
@@ -62,7 +209,7 @@ let redibujo = null;
 function alCambiar() { clearTimeout(redibujo); redibujo = setTimeout(() => { refrescarVista(false); nombres(); }, 120); }
 async function conectar() {
   const est = $('#db-estado');
-  if (!window.claude || typeof window.claude.use !== 'function') { est.textContent = 'Solo consulta'; est.className = 'th-status th-status--neutro'; avisoSoloConsulta(); return; }
+  if (S.modo !== 'claude') { est.textContent = 'Solo consulta'; est.className = 'th-status th-status--neutro'; avisoSoloConsulta(); return; }
   try {
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
     S.db = db; S.user = user;
@@ -87,6 +234,10 @@ async function conectar() {
 }
 function avisoSoloConsulta() { S.soloConsulta = true; refrescarVista(true); }
 async function guardar(col, key, obj) {
+  if (S.modo === 'api') {
+    try { const r = await api(`registros/${col}/${encodeURIComponent(key)}`, { method: 'PUT', body: obj }); S[col] = { ...S[col], [key]: r }; toast('Guardado'); return true; }
+    catch (e) { toast('No se pudo guardar: ' + e.message, true); return false; }
+  }
   if (!S.db) { toast('Esta copia es solo de consulta: los resultados se registran en la app publicada en Claude.', true); return false; }
   const data = { ...obj, k: key, por: S.uid || '', fecha: Date.now() };
   S[col] = { ...S[col], [key]: data };
@@ -99,7 +250,7 @@ async function nombres() {
   if (!ids.length) return;
   try { const ps = await S.user.profiles(ids); for (const id of ids) S.names[id] = (ps && ps[id] && ps[id].name) || ''; refrescarDetalle(); } catch (e) {}
 }
-const quien = r => r && r.fecha ? `Último cambio: ${S.names[r.por] || 'un usuario'}, ${fdt(r.fecha)}` : 'Sin registros todavía.';
+const quien = r => r && r.fecha ? `Último cambio: ${S.names[r.por] || r.por_nombre || 'un usuario'}, ${fdt(r.fecha)}` : 'Sin registros todavía.';
 const estEjec = k => (S.ejec[k] && S.ejec[k].estado) || 'Pendiente';
 const estVal = id => (S.val[id] && S.val[id].estado) || 'Pendiente';
 const estGen = (k, def) => (S.est[k] && S.est[k].estado) || def;
@@ -204,7 +355,7 @@ function fichaE2E(cid) {
 }
 function formulario(col, key, estados, r, boton, ejec, ctx, conforme) {
   r = r || {};
-  const dis = S.db ? '' : ' disabled';
+  const dis = desh(col);
   return `<div class="form" data-col="${col}" data-key="${esc(key)}">
     <div class="th-field"><span class="th-label">Estado</span><div class="th-segmented" role="group" aria-label="Estado">${estados.map(e => `<button type="button" data-est="${esc(e)}" aria-pressed="${(r.estado || 'Pendiente') === e}">${esc(e)}</button>`).join('')}</div></div>
     ${ejec ? `<label class="th-field"><span class="th-label">Nº de comprobante o evidencia</span><input class="th-input" data-c="evidencia" value="${esc(r.evidencia)}"${dis}></label>
@@ -213,11 +364,11 @@ function formulario(col, key, estados, r, boton, ejec, ctx, conforme) {
     <label class="th-field"><span class="th-label">Observaciones</span><textarea class="th-textarea" data-c="obs"${dis}>${esc(r.obs)}</textarea></label>
     <div class="acciones"><button class="th-btn th-btn--primario" data-act="guardar"${dis}>${esc(boton)}</button>
     ${ejec && ctx ? `<button class="th-btn th-btn--secundario" data-act="nuevo-def" data-ciclo="${esc(ctx.ciclo)}" data-caso="${esc(ctx.id)}" data-neg="${esc(ctx.negocio)}" data-n1="${esc(ctx.idn1)}"${dis}>Registrar defecto</button>` : ''}</div>
-    <p class="meta">${S.db ? esc(quien(S[col][key])) : 'Solo consulta: para registrar resultados abrí la app publicada en Claude.'}</p></div>`;
+    <p class="meta">${conRegistro() ? esc(quien(S[col][key])) : 'Solo consulta: para registrar resultados entrá a la app con tu usuario.'}</p></div>`;
 }
 function formDefecto(d) {
   d = d || {};
-  const dis = S.db ? '' : ' disabled';
+  const dis = desh('def');
   const s1 = (c, l, ops) => `<label class="th-field"><span class="th-label">${l}</span><select class="th-select" data-c="${c}"${dis}>${ops.map(o => `<option${o === (d[c] || '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
   const i1 = (c, l) => `<label class="th-field"><span class="th-label">${l}</span><input class="th-input" data-c="${c}" value="${esc(d[c])}"${dis}></label>`;
   return `<h2 class="th-card__title">${d.k ? esc(d.k) : 'Nuevo defecto'}</h2>
@@ -233,7 +384,7 @@ function formDefecto(d) {
 function vistaLista(v) {
   const L = LISTAS[v], f = (S.f[v] ||= {});
   return `${S.soloConsulta ? avisoHtml() : ''}<section class="th-card toolbar-card"><div class="th-toolbar">${L.filtros(f).join('')}
-    <div class="th-toolbar__actions">${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${S.db ? '' : ' disabled'}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
+    <div class="th-toolbar__actions">${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${desh('def')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
     <div class="th-split"><div id="lst"></div><aside class="th-card det" id="det" aria-live="polite"></aside></div>`;
 }
 function dibujarLista() {
@@ -282,13 +433,13 @@ function vInicio() {
       <section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Hallazgos del relevamiento de ALG</h2></div><ul class="list">${P.hallazgos.slice(0, 7).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul></section>
     </div><aside class="th-stack">
       <div class="th-highlight"><div class="th-highlight__label">Salida en vivo objetivo</div><div class="th-highlight__value">${fd(P.objetivo)}</div>
-        <div class="th-highlight__sub">El plan llega el ${fd(P.salida_plan)}: ${String(P.holgura_sem).replace('.', ',')} semanas de holgura</div></div>
+        <div class="th-highlight__sub">${P.holgura_sem >= 0 ? `El plan llega el ${fd(P.salida_plan)}: ${sem(P.holgura_sem)} semanas de holgura` : `El plan llega el ${fd(P.salida_plan)}: ${sem(-P.holgura_sem)} semanas tarde`}</div></div>
       <section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Próximos hitos</h2></div><ul class="list">${hitos.map(t => `<li><b>${fd(t.fin)}</b><span>${esc(t.nombre.replace(/^Hito H\d: /, ''))}</span></li>`).join('')}</ul></section>
       <section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Ciclos de prueba</h2></div><ul class="list">${P.ciclos.map(x => `<li><b>${esc(x.id)}</b><span>${fd(x.ini)} al ${fd(x.fin)} · ${esc(x.nombre)}</span></li>`).join('')}</ul></section>
     </aside></div>`;
 }
 const ESTT = ['Pendiente', 'En curso', 'Terminada', 'Atrasada', 'Bloqueada'];
-const selEst = (k, ops, def) => `<select data-est-k="${esc(k)}" aria-label="Estado"${S.db ? '' : ' disabled'}>${ops.map(o => `<option${o === estGen(k, def) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+const selEst = (k, ops, def) => `<select data-est-k="${esc(k)}" aria-label="Estado"${desh('est')}>${ops.map(o => `<option${o === estGen(k, def) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
 function vPlan() {
   const T = PLAN.tareas, a = dnum(PLAN.inicio), b = Math.max(...T.map(t => dnum(t.fin))) + 7, tot = b - a, pc = d => ((d - a) / tot * 100).toFixed(2);
   const meses = []; { const d0 = new Date(PLAN.inicio + 'T12:00:00'); for (let y = d0.getFullYear(), m = d0.getMonth(); ; m++) { const d = Date.UTC(y, m, 1) / 864e5; if (d > b) break; if (d >= a) meses.push([d, new Date(Date.UTC(y, m, 1)).toLocaleDateString('es-AR', { month: 'short', timeZone: 'UTC' }) + (new Date(Date.UTC(y, m, 1)).getUTCMonth() === 0 ? ' ' + new Date(Date.UTC(y, m, 1)).getUTCFullYear() : '')]); } }
@@ -301,10 +452,11 @@ function vPlan() {
   return `${S.soloConsulta ? avisoHtml() : ''}<div class="th-kpis mb">
     <div class="th-kpi"><div class="th-kpi__label">Inicio del proyecto</div><div class="th-kpi__value">${fd(PLAN.inicio)}</div></div>
     <div class="th-kpi"><div class="th-kpi__label">Salida según el plan</div><div class="th-kpi__value">${fd(PLAN.salida_plan)}</div></div>
-    <div class="th-kpi"><div class="th-kpi__label">Salida objetivo</div><div class="th-kpi__value">${fd(PLAN.objetivo)}</div><div class="th-kpi__trend is-up">${String(PLAN.holgura_sem).replace('.', ',')} semanas de holgura</div></div>
+    <div class="th-kpi"><div class="th-kpi__label">Salida objetivo</div><div class="th-kpi__value">${fd(PLAN.objetivo)}</div><div class="th-kpi__trend ${PLAN.holgura_sem >= 0 ? 'is-up' : 'is-down'}">${PLAN.holgura_sem >= 0 ? sem(PLAN.holgura_sem) + ' semanas de holgura' : sem(-PLAN.holgura_sem) + ' semanas tarde'}</div></div>
     <div class="th-kpi"><div class="th-kpi__label">Tareas terminadas</div><div class="th-kpi__value">${nf.format(T.filter(t => t.tipo === 'Tarea' && estGen('tarea-' + t.id, '') === 'Terminada').length)} <small class="muted">de ${nf.format(T.filter(t => t.tipo === 'Tarea').length)}</small></div></div></div>
     <div class="th-table-wrap"><table class="th-table plain gantt"><thead><tr><th>ID</th><th>Fase / tarea</th><th>Responsable</th><th>Inicio</th><th>Fin</th><th>Estado</th><th class="tl">${meses.map(m => `<span class="m" style="left:${pc(m[0])}%">${esc(m[1])}</span>`).join('')}</th></tr></thead><tbody>${filas}</tbody></table></div>
-    <p class="muted" style="margin-top:10px">Fechas de ejemplo (inicio 04/01/2027). Para cambiarlas, modificá Parámetros en la planilla del plan y volvé a exportar. Línea roja: hoy.</p>`;
+    <p class="muted" style="margin-top:10px">${S.modo === 'api' ? (esAdmin() ? 'Para cambiar fechas, duraciones, predecesoras o responsables, andá a Administrar → Parámetros del plan.' : 'Las fechas y los estados de las tareas los actualizan los administradores (Sistemas).')
+      : `Fechas de ejemplo (inicio ${fd(PLAN.inicio)}). Para cambiarlas, modificá Parámetros en la planilla del plan y volvé a exportar.`} Línea roja: hoy.</p>`;
 }
 const tablaSimple = (cab, filas, extra) => `<div class="th-table-wrap mb"><table class="th-table plain"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}${extra ? `<th>${esc(extra.titulo)}</th>` : ''}</tr></thead><tbody>${filas.map((r, i) => `<tr>${r.map((v, j) => `<td class="${j === 0 ? 'id' : (String(v).length > 40 ? 'wrap' : '')}">${esc(v)}</td>`).join('')}${extra ? `<td>${extra.celda(r, i)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 function vImplementacion() {
@@ -332,20 +484,183 @@ function vRiesgos() {
   return `${S.soloConsulta ? avisoHtml() : ''}${tablaSimple(['ID', 'Riesgo', 'Probabilidad', 'Impacto', 'Mitigación', 'Responsable'], PLAN.riesgos, { titulo: 'Estado', celda: r => selEst('riesgo-' + r[0], ['Abierto', 'Mitigado', 'Cerrado', 'Materializado'], 'Abierto') })}`;
 }
 
+// ---------------------------------------------------------------- administración (solo servidor propio, rol admin)
+const ADMIN = new Set(['parametros', 'usuarios', 'sso']);
+const inp = (attrs, v, cls) => `<input ${attrs} value="${esc(v ?? '')}"${cls ? ` class="${cls}"` : ''}>`;
+function vParametros() {
+  S.borr ||= JSON.parse(JSON.stringify({ tareas: {}, ...S.plancfg }));
+  const d = S.borr, P2 = calcPlan(PLAN_BASE, d), B = PLAN_BASE;
+  const cambio = (id, n, v) => String(v ?? '') !== String(BASE_IDX[id][n] ?? '') ? 'cambio' : '';
+  const filas = P2.tareas.map(t => t.tipo === 'Fase'
+    ? `<tr class="fase"><td class="id">${esc(t.id)}</td><td colspan="5">${esc(t.nombre)}</td><td class="num" id="pi-${sid(t.id)}">${fd(t.ini)}</td><td class="num" id="pf-${sid(t.id)}">${fd(t.fin)}</td></tr>`
+    : `<tr><td class="id">${esc(t.id)}</td><td class="wrap">${esc(t.nombre)}</td>
+      <td>${inp(`data-par="pred" data-id="${esc(t.id)}" aria-label="Predecesora de ${esc(t.id)}" size="4"`, t.pred, cambio(t.id, 'pred', t.pred))}</td>
+      <td>${inp(`data-par="des" data-id="${esc(t.id)}" type="number" min="0" max="104" step="1" aria-label="Desfase de ${esc(t.id)} en semanas"`, t.des, cambio(t.id, 'des', t.des))}</td>
+      <td>${t.tipo === 'Hito' ? '<span class="muted">hito</span>' : inp(`data-par="dur" data-id="${esc(t.id)}" type="number" min="1" max="104" step="1" aria-label="Duración de ${esc(t.id)} en semanas"`, t.dur, cambio(t.id, 'dur', t.dur))}</td>
+      <td>${inp(`data-par="resp" data-id="${esc(t.id)}" aria-label="Responsable de ${esc(t.id)}"`, t.resp, 'ancho ' + cambio(t.id, 'resp', t.resp))}</td>
+      <td class="num" id="pi-${sid(t.id)}">${fd(t.ini)}</td><td class="num" id="pf-${sid(t.id)}">${fd(t.fin)}</td></tr>`).join('');
+  const nCambios = Object.keys(d.tareas || {}).length + (d.inicio ? 1 : 0) + (d.objetivo ? 1 : 0);
+  return `<section class="th-card mb"><div class="th-card__header"><div><h2 class="th-card__title">Fechas del proyecto</h2>
+      <p class="th-card__subtitle">Los cambios se ven al instante en esta pantalla y, al guardarlos, en el plan, los ciclos de prueba, el cutover y el inicio para todos los usuarios.</p></div></div>
+    <div class="th-grid th-grid--4">
+      <label class="th-field"><span class="th-label">Inicio del proyecto (lunes)</span><input class="th-input" type="date" data-par="inicio" value="${esc(P2.inicio)}"></label>
+      <label class="th-field"><span class="th-label">Salida en vivo objetivo (D)</span><input class="th-input" type="date" data-par="objetivo" value="${esc(P2.objetivo)}"></label>
+      <div class="th-kpi"><div class="th-kpi__label">Salida según el plan</div><div class="th-kpi__value" id="par-salida">${fd(P2.salida_plan)}</div></div>
+      <div class="th-kpi"><div class="th-kpi__label">Holgura</div><div class="th-kpi__value" id="par-holgura">${sem(P2.holgura_sem)} sem.</div></div>
+    </div>
+    <div id="par-avisos">${avisosPlan(P2)}</div>
+    <div class="th-toolbar__actions" style="margin-top:12px"><button class="th-btn th-btn--primario" data-act="par-guardar">Guardar cambios</button>
+      <button class="th-btn th-btn--secundario" data-act="par-descartar">Descartar lo no guardado</button>
+      <button class="th-btn th-btn--texto" data-act="par-original">Volver a los valores de la planilla</button>
+      <span class="muted" id="par-n">${nCambios ? `${nf.format(nCambios)} valor(es) distintos de la planilla original` : 'Sin cambios respecto de la planilla original'}</span></div></section>
+    <div class="th-table-wrap"><table class="th-table plain gantt params"><thead><tr><th>ID</th><th>Fase / tarea</th><th>Predecesora</th><th>Desfase (sem.)</th><th>Duración (sem.)</th><th>Responsable</th><th>Inicio</th><th>Fin</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <p class="muted" style="margin-top:10px">Inicio = fin de la predecesora + desfase; sin predecesora, inicio del proyecto + desfase. Las tareas empiezan lunes y terminan viernes. Los valores resaltados difieren de la planilla original (${esc(fd(B.inicio))}).</p>`;
+}
+const avisosPlan = P => P.avisos.length ? `<div class="th-alert th-alert--error" role="alert" style="margin-top:12px">${P.avisos.map(esc).join('<br>')}</div>`
+  : (dnum(P.inicio) % 7 !== 4 ? '<div class="th-alert th-alert--aviso" style="margin-top:12px">La fecha de inicio tiene que ser un lunes.</div>' : '');
+function editarParametro(el) {
+  const d = S.borr, n = el.dataset.par, id = el.dataset.id, td = el.closest('td');
+  if (!id) { if (!el.value) return; if (el.value === PLAN_BASE[n]) delete d[n]; else d[n] = el.value; }
+  else {
+    let v = el.value.trim();
+    if (n === 'dur' || n === 'des') {
+      const x = Number(v), ok = v !== '' && Number.isInteger(x) && x >= (n === 'dur' ? 1 : 0) && x <= 104;
+      td.classList.toggle('err', !ok); if (!ok) return; v = x;
+    }
+    const t = (d.tareas[id] ||= {});
+    if (String(v) === String(BASE_IDX[id][n] ?? '')) delete t[n]; else t[n] = v;
+    if (!Object.keys(t).length) delete d.tareas[id];
+    el.classList.toggle('cambio', n in t);
+  }
+  const P2 = calcPlan(PLAN_BASE, d);
+  for (const t of P2.tareas) { const a = $('#pi-' + sid(t.id)), b = $('#pf-' + sid(t.id)); if (a) a.textContent = fd(t.ini); if (b) b.textContent = fd(t.fin); }
+  $('#par-salida').textContent = fd(P2.salida_plan); $('#par-holgura').textContent = sem(P2.holgura_sem) + ' sem.';
+  $('#par-avisos').innerHTML = avisosPlan(P2);
+}
+async function guardarParametros() {
+  const P2 = calcPlan(PLAN_BASE, S.borr);
+  if (P2.avisos.length) { toast('Corregí las predecesoras marcadas antes de guardar.', true); return; }
+  if (main.querySelector('.params td.err')) { toast('Hay duraciones o desfases inválidos (números enteros de semanas).', true); return; }
+  try {
+    const ov = await api('plan-config', { method: 'PUT', body: S.borr });
+    S.plancfg = ov; S.plancfgTxt = JSON.stringify(ov); PLAN = calcPlan(PLAN_BASE, ov); S.borr = null;
+    toast('Plan actualizado para todos los usuarios'); refrescarVista(true);
+  } catch (e) { toast(e.message, true); }
+}
+
+const fhora = s => s ? new Date(String(s).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+async function cargarUsuarios() {
+  try { S.usuarios = await api('usuarios'); } catch (e) { S.usuarios = []; toast(e.message, true); }
+  if (S.vista === 'usuarios') refrescarVista(true);
+}
+function vUsuarios() {
+  if (!S.usuarios) { cargarUsuarios(); return '<div class="loading">Cargando usuarios…</div>'; }
+  const U = S.usuarios, ad = U.filter(u => u.activo && u.rol === 'admin').length;
+  const filas = U.map(u => `<tr${u.activo ? '' : ' style="opacity:.55"'}><td class="wrap"><b>${esc(u.nombre)}</b><div class="muted">${esc(u.email)} · ${esc({ automatica: 'alta automática', directorio: 'alta desde el directorio', manual: 'alta manual', consola: 'alta por consola' }[u.alta_origen] || '')}</div></td><td>${esc(u.departamento || '—')}</td>
+    <td>${st(u.rol === 'admin' ? 'Administrador' : 'Usuario')}</td>
+    <td><select class="th-select" data-u-rol="${u.id}" aria-label="Rol de ${esc(u.nombre)}" style="height:32px;min-width:170px">
+      <option value="auto"${u.rol_manual ? '' : ' selected'}>Automático (por departamento)</option><option value="admin"${u.rol_manual && u.rol === 'admin' ? ' selected' : ''}>Fijo: administrador</option><option value="usuario"${u.rol_manual && u.rol === 'usuario' ? ' selected' : ''}>Fijo: usuario</option></select></td>
+    <td><label class="th-check"><input type="checkbox" data-u-activo="${u.id}"${u.activo ? ' checked' : ''}> Activo</label></td>
+    <td>${[u.vinculado_entra ? 'Microsoft' : '', u.tiene_password ? 'Contraseña' : ''].filter(Boolean).join(' · ') || '<span class="muted">Microsoft (al primer ingreso)</span>'}</td>
+    <td class="num">${esc(fhora(u.ultimo_login_entra)) || '<span class="muted">—</span>'}</td></tr>`).join('');
+  return `<div class="th-kpis mb"><div class="th-kpi"><div class="th-kpi__label">Usuarios activos</div><div class="th-kpi__value">${nf.format(U.filter(u => u.activo).length)}</div></div>
+      <div class="th-kpi"><div class="th-kpi__label">Administradores</div><div class="th-kpi__value">${nf.format(ad)}</div></div></div>
+    <div class="th-alert th-alert--info mb"><svg class="th-icon"><use href="#i-info"/></svg>Con rol automático, quien es del departamento configurado en Microsoft (SSO) entra como administrador y el resto de la organización como usuario; se recalcula en cada ingreso. Un rol fijo no cambia con el departamento.</div>
+    <div class="th-split"><div class="th-table-wrap"><table class="th-table plain"><thead><tr><th>Persona</th><th>Departamento</th><th>Rol actual</th><th>Regla de rol</th><th>Estado</th><th>Ingresa con</th><th>Último ingreso con Microsoft</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <aside class="th-stack"><section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Agregar desde Microsoft</h2></div>
+      <label class="th-field"><span class="th-label">Buscar en el directorio</span><input class="th-input" data-dir placeholder="Nombre o correo (mínimo 2 letras)"></label>
+      <div id="dir-res" class="th-stack" style="margin-top:10px"></div></section>
+    <section class="th-card"><div class="th-card__header"><div><h2 class="th-card__title">Alta manual</h2><p class="th-card__subtitle">Para quien no está en el directorio o necesita contraseña.</p></div></div>
+      <form id="alta-manual" class="th-stack">
+        <label class="th-field"><span class="th-label">Correo</span><input class="th-input" name="email" type="email" required></label>
+        <label class="th-field"><span class="th-label">Nombre</span><input class="th-input" name="nombre"></label>
+        <label class="th-field"><span class="th-label">Rol</span><select class="th-select" name="rol"><option value="">Automático</option><option value="admin">Administrador</option><option value="usuario">Usuario</option></select></label>
+        <label class="th-field"><span class="th-label">Contraseña (opcional, 10 caracteres o más)</span><input class="th-input" name="password" type="password" autocomplete="new-password"></label>
+        <button class="th-btn th-btn--primario" type="submit">Agregar usuario</button></form></section></aside></div>`;
+}
+let dirTimer = null;
+function buscarDirectorio(q) {
+  clearTimeout(dirTimer);
+  const box = $('#dir-res');
+  if (q.trim().length < 2) { box.innerHTML = ''; return; }
+  dirTimer = setTimeout(async () => {
+    box.innerHTML = '<p class="muted">Buscando…</p>';
+    try {
+      const r = await api('admin/entra/directorio?buscar=' + encodeURIComponent(q.trim())); S.dirRes = r.resultados || [];
+      box.innerHTML = S.dirRes.length ? S.dirRes.map((p, i) => `<div class="th-datarow" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${esc(p.nombre)}</b><br><span class="muted">${esc(p.email)} · ${esc(p.departamento || 'sin departamento')}</span></span>
+        ${p.yaEnApp ? '<span class="th-status th-status--neutro">Ya está</span>' : `<button class="th-btn th-btn--secundario th-btn--sm" data-act="alta-dir" data-i="${i}">Agregar (${p.rolSugerido === 'admin' ? 'admin' : 'usuario'})</button>`}</div>`).join('')
+        : '<p class="muted">No hay coincidencias.</p>';
+    } catch (e) { box.innerHTML = `<div class="th-alert th-alert--error">${esc(e.message)}</div>`; }
+  }, 400);
+}
+async function cambiarUsuario(id, body) {
+  try { await api('usuarios/' + id, { method: 'PUT', body }); toast('Usuario actualizado'); }
+  catch (e) { toast(e.message, true); }
+  if (Number(id) === S.yo.id) { try { S.yo = await api('auth/yo'); } catch (e) { /* sesión vencida: ya se mostró el ingreso */ } }
+  await cargarUsuarios();
+}
+
+async function cargarSso() {
+  try { S.ssoCfg = await api('admin/entra-config'); } catch (e) { S.ssoCfg = { error: e.message }; }
+  if (S.vista === 'sso') refrescarVista(true);
+}
+function vSso() {
+  const c = S.ssoCfg;
+  if (!c) { cargarSso(); return '<div class="loading">Cargando configuración…</div>'; }
+  if (c.error) return `<div class="th-alert th-alert--error">${esc(c.error)}</div>`;
+  const org = k => c.origen && c.origen[k] ? `<span class="muted"> · ${c.origen[k] === 'pantalla' ? 'cargado en esta pantalla' : 'tomado del archivo .env del servidor'}</span>` : '';
+  const venc = c.dias_para_vencer == null ? '' : c.dias_para_vencer < 0 ? `<div class="th-alert th-alert--error mb">El secreto venció el ${fd(c.secret_vence)}. Nadie puede entrar con Microsoft hasta cargar uno nuevo.</div>`
+    : c.dias_para_vencer <= 60 ? `<div class="th-alert th-alert--aviso mb">El secreto vence el ${fd(c.secret_vence)} (en ${nf.format(c.dias_para_vencer)} días). Pedile a Sistemas uno nuevo y cargalo acá.</div>` : '';
+  return `${venc}<div class="th-split"><section class="th-card"><div class="th-card__header"><div><h2 class="th-card__title">Registro de la aplicación en Microsoft Entra ID</h2>
+      <p class="th-card__subtitle">Lo que se guarda acá tiene prioridad sobre el archivo .env del servidor. Los cambios rigen desde el próximo ingreso.</p></div></div>
+    <form id="form-sso" class="form-sso">
+      <label class="th-field"><span class="th-label">Id. de directorio (inquilino)${org('tenant_id')}</span><input class="th-input" name="tenant_id" value="${esc(c.tenant_id)}" spellcheck="false"></label>
+      <label class="th-field"><span class="th-label">Id. de aplicación (cliente)${org('client_id')}</span><input class="th-input" name="client_id" value="${esc(c.client_id)}" spellcheck="false"></label>
+      <label class="th-field"><span class="th-label">Secreto de cliente${org('secret')}</span><input class="th-input" name="client_secret" type="password" autocomplete="new-password" placeholder="${c.secret_configurado ? 'Guardado (' + esc(c.secret_masked) + '). Dejalo vacío para no cambiarlo.' : 'Sin cargar'}"></label>
+      <div class="th-grid th-grid--2">
+        <label class="th-field"><span class="th-label">Vencimiento del secreto</span><input class="th-input" name="secret_vence" type="date" value="${esc(c.secret_vence || '')}"></label>
+        <label class="th-field"><span class="th-label">Dirección pública de la app${org('app_base_url')}</span><input class="th-input" name="app_base_url" value="${esc(c.app_base_url)}" placeholder="https://algcore.tomashnos.com.ar"></label></div>
+      <label class="th-field"><span class="th-label">Departamentos de Microsoft que son administradores (separados por coma)</span><input class="th-input" name="admin_departamentos" value="${esc(c.admin_departamentos)}"></label>
+      <label class="th-check"><input type="checkbox" name="alta_automatica"${c.alta_automatica ? ' checked' : ''}> Dar de alta automáticamente como usuario a cualquier persona de la organización que entre con Microsoft</label>
+      <div class="th-toolbar__actions"><button class="th-btn th-btn--primario" type="submit">Guardar</button><button class="th-btn th-btn--secundario" type="button" data-act="sso-probar">Probar conexión con Microsoft</button></div>
+      <div id="sso-prueba"></div></form></section>
+    <aside class="th-stack"><section class="th-card"><div class="th-card__header"><h2 class="th-card__title">Estado</h2></div>
+      <p>${c.configurado ? '<span class="th-status th-status--ok">Configurado</span>' :`<span class="th-status th-status--error">Incompleto</span> <span class="muted">Falta: ${esc((c.faltan || []).join(', '))}</span>`}</p>
+      <h3 class="th-label" style="margin-top:14px">URI de redirección a registrar en Entra (plataforma Web)</h3>
+      <code class="ruta">${esc(c.redirect_uri || 'Cargá la dirección pública de la app')}</code>
+      <p class="muted" style="margin-top:10px">Permisos delegados: openid, profile, email y User.Read (para leer el departamento). Para buscar en el directorio desde Usuarios hace falta además el permiso de aplicación User.ReadBasic.All con consentimiento del administrador.</p></section></aside></div>`;
+}
+async function guardarSso(f) {
+  const c = S.ssoCfg, body = {};
+  for (const n of ['tenant_id', 'client_id', 'app_base_url', 'admin_departamentos']) if (f[n].value.trim() !== String(c[n] ?? '')) body[n] = f[n].value.trim();
+  if (f.secret_vence.value !== (c.secret_vence || '')) body.secret_vence = f.secret_vence.value;
+  if (f.client_secret.value.trim()) body.client_secret = f.client_secret.value.trim();
+  if (f.alta_automatica.checked !== !!c.alta_automatica) body.alta_automatica = f.alta_automatica.checked;
+  if (!Object.keys(body).length) { toast('No hay cambios para guardar.'); return; }
+  try { S.ssoCfg = await api('admin/entra-config', { method: 'PUT', body }); toast('Configuración guardada'); refrescarVista(true); }
+  catch (e) { toast(e.message, true); }
+}
+
 const VISTAS = {
   inicio: ['ALG CORE', 'Inicio', vInicio], catalogo: ['Casos de uso', 'Catálogo de casos de uso'], procesos: ['Casos de uso', 'Procesos N1'],
   'pruebas-it': ['Scripts de prueba', 'Pruebas IT'], e2e: ['Scripts de prueba', 'Ciclos E2E'], uat: ['Scripts de prueba', 'Pruebas UAT'],
   defectos: ['Scripts de prueba', 'Defectos'], datos: ['Scripts de prueba', 'Datos de prueba'],
   plan: ['Plan', 'Plan de trabajo', vPlan], implementacion: ['Plan', 'Implementación', vImplementacion], estrategia: ['Plan', 'Estrategia de pruebas', vEstrategia], riesgos: ['Plan', 'Riesgos', vRiesgos],
+  parametros: ['Administrar', 'Parámetros del plan', vParametros], usuarios: ['Administrar', 'Usuarios', vUsuarios], sso: ['Administrar', 'Microsoft (SSO)', vSso],
 };
 function refrescarVista(completa) {
   if (!PLAN) return;
-  let v = location.hash.slice(1); if (!VISTAS[v]) v = 'inicio';
+  let v = location.hash.slice(1);
+  if (!VISTAS[v] || (ADMIN.has(v) && !esAdmin())) { if (v && ADMIN.has(v)) try { history.replaceState(null, '', '#inicio'); } catch (e) { /* sin historial */ } v = 'inicio'; }
   const cambio = v !== S.vista; S.vista = v;
+  if (cambio && v === 'parametros') S.borr = null;
+  if (cambio && v === 'usuarios') S.usuarios = null;
+  if (cambio && v === 'sso') S.ssoCfg = null;
   const [g, t, fn] = VISTAS[v];
   $('#bc-grupo').textContent = g; $('#bc-pag').textContent = t; $('#titulo').textContent = t; document.title = `${t} · ALG CORE`;
   document.querySelectorAll('.th-nav .th-nav__link[href]').forEach(a => { const act = a.getAttribute('href') === '#' + v; if (act) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.querySelectorAll('.th-nav__group > .th-nav__link').forEach(b => b.classList.toggle('is-parent-active', !!b.parentElement.querySelector('[aria-current="page"]')));
+  if (ADMIN.has(v) && !cambio && !completa) return; // la sincronización periódica no pisa lo que el administrador está editando
   if (LISTAS[v]) {
     if (cambio || completa || !$('#lst')) { main.innerHTML = vistaLista(v); refrescarDetalle(true); }
     else refrescarDetalle(false);
@@ -358,6 +673,8 @@ function refrescarVista(completa) {
 
 // ---------------------------------------------------------------- eventos
 main.addEventListener('input', e => {
+  const pa = e.target.closest('[data-par]'); if (pa) { editarParametro(pa); return; }
+  const dr = e.target.closest('[data-dir]'); if (dr) { buscarDirectorio(dr.value); return; }
   const el = e.target.closest('[data-f="q"]'); if (!el) return;
   (S.f[S.vista] ||= {}).q = el.value; S.pag[S.vista] = 0; dibujarLista();
 });
@@ -365,7 +682,22 @@ main.addEventListener('change', async e => {
   const f = e.target.closest('select[data-f]');
   if (f) { const ff = (S.f[S.vista] ||= {}); ff[f.dataset.f] = f.value; if (f.dataset.f === 'negocio') delete ff.idn1; S.pag[S.vista] = 0; main.innerHTML = vistaLista(S.vista); refrescarDetalle(true); dibujarLista(); return; }
   const es = e.target.closest('select[data-est-k]');
-  if (es) { await guardar('est', es.dataset.estK, { estado: es.value }); }
+  if (es) { await guardar('est', es.dataset.estK, { estado: es.value }); return; }
+  const ur = e.target.closest('select[data-u-rol]');
+  if (ur) { await cambiarUsuario(ur.dataset.uRol, { rol: ur.value }); return; }
+  const ua = e.target.closest('input[data-u-activo]');
+  if (ua) { await cambiarUsuario(ua.dataset.uActivo, { activo: ua.checked }); }
+});
+main.addEventListener('submit', async e => {
+  const f = e.target;
+  if (f.id === 'form-sso') { e.preventDefault(); await guardarSso(f); }
+  else if (f.id === 'alta-manual') {
+    e.preventDefault();
+    try {
+      await api('usuarios', { method: 'POST', body: { email: f.email.value.trim(), nombre: f.nombre.value.trim(), rol: f.rol.value || undefined, password: f.password.value || undefined } });
+      toast('Usuario agregado'); await cargarUsuarios();
+    } catch (err) { toast(err.message, true); }
+  }
 });
 function elegir(tr) {
   S.sel[S.vista] = tr.dataset.k; S.nuevoDef = null;
@@ -382,6 +714,20 @@ main.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (act === 'limpiar') { S.f[S.vista] = {}; S.pag[S.vista] = 0; main.innerHTML = vistaLista(S.vista); refrescarDetalle(true); dibujarLista(); }
   else if (act === 'pag') { S.pag[S.vista] = (S.pag[S.vista] || 0) + Number(b.dataset.d); dibujarLista(); $('#lst').scrollIntoView({ block: 'start' }); }
+  else if (act === 'par-guardar') await guardarParametros();
+  else if (act === 'par-descartar') { S.borr = null; refrescarVista(true); }
+  else if (act === 'par-original') { S.borr = { tareas: {} }; refrescarVista(true); toast('Se cargaron los valores de la planilla. Tocá Guardar cambios para aplicarlos.'); }
+  else if (act === 'alta-dir') {
+    const p = S.dirRes[+b.dataset.i]; if (!p) return;
+    b.disabled = true;
+    try { await api('usuarios', { method: 'POST', body: { email: p.email, nombre: p.nombre, departamento: p.departamento, entra_oid: p.oid } }); toast(`${p.nombre} agregado`); await cargarUsuarios(); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+  }
+  else if (act === 'sso-probar') {
+    const box = $('#sso-prueba'); box.innerHTML = '<p class="muted">Probando…</p>';
+    try { const r = await api('admin/entra-config/probar', { method: 'POST', body: {} }); box.innerHTML = `<div class="th-alert th-alert--${r.ok ? 'ok' : 'error'}">${esc(r.mensaje)}</div>`; }
+    catch (err) { box.innerHTML = `<div class="th-alert th-alert--error">${esc(err.message)}</div>`; }
+  }
   else if (act === 'ver-cu') { S.f.catalogo = { negocio: b.dataset.neg, idn1: b.dataset.n1 }; S.pag.catalogo = 0; location.hash = 'catalogo'; }
   else if (act === 'guardar') {
     const fm = b.closest('.form'), data = { estado: (fm.querySelector('[aria-pressed="true"]') || {}).dataset?.est || 'Pendiente' };
@@ -405,6 +751,6 @@ main.addEventListener('click', async e => {
 });
 window.addEventListener('hashchange', () => refrescarVista(true));
 
-cargar().then(() => { refrescarVista(true); conectar(); })
+iniciar()
   .catch(err => { main.innerHTML = `<div class="th-alert th-alert--error" role="alert">No se pudieron cargar los datos (${esc(err && err.message || err)}). Recargá la página.</div>`; });
 }
