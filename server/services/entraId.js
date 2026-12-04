@@ -69,7 +69,9 @@ export function urlDeInicio({ silencioso = false } = {}) {
     client_id: cfg().clientId, response_type: 'code', redirect_uri: REDIRECT_URI(), response_mode: 'query',
     scope: SCOPE, state, nonce, code_challenge: challenge, code_challenge_method: 'S256',
   });
-  if (silencioso) q.set('prompt', 'none');
+  // Silencioso: sin pantallas. Con el botón: siempre deja elegir la cuenta, para no quedar atado a una cuenta
+  // personal o de otra organización abierta en el navegador (error AADSTS50020 en una app de un solo inquilino).
+  q.set('prompt', silencioso ? 'none' : 'select_account');
   return `${AUTORIZAR()}?${q.toString()}`;
 }
 
