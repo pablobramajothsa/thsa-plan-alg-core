@@ -13,7 +13,7 @@ Salidas (en la carpeta raíz del proyecto):
 
 Uso:  python 02_generar_base_cu.py <carpeta raíz del proyecto>
 """
-import csv, glob, itertools, os, re, sys, datetime
+import csv, glob, itertools, json, os, re, sys, datetime
 from collections import defaultdict, Counter
 import duckdb, openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -23,6 +23,13 @@ from openpyxl.formatting.rule import CellIsRule, FormulaRule
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import casuistica as K
+
+# Casos pedidos por los usuarios clave en sus planillas que el catálogo no tenía o cubría en parte
+# (los arma scripts/05_validar_usuarios_clave.py). Van al final de su proceso como CU-<proceso>-UC-001…
+_UC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "casos_usuarios_clave.json")
+UC_X_N1 = {}
+for _x in (json.load(open(_UC, encoding="utf-8")) if os.path.exists(_UC) else []):
+    UC_X_N1.setdefault(_x["idn1"], []).append(_x)
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAB = os.path.join(ROOT, "Tablas_DB")
@@ -225,7 +232,19 @@ for c in sorted(cal, key=lambda c: (c["orden"], [int(x) if x.isdigit() else 0 fo
             catalogo.append(dict(base, cu=cu_id, **e))
             n_cu += 1
             n_v0 += e["v0"]
+    por_cu = {x["cu"]: x for x in catalogo}
+    for k, x in enumerate(UC_X_N1.get(c["id"], []), 1):
+        ref = next((por_cu[r] for r in x["ref"] if r in por_cu), None)
+        catalogo.append(dict(negocio=c["negocio"], n0=c["n0"], id=c["id"], n1=c["n1"], accion=x["accion"], resp=c["lider"], tipo="V",
+                             prio=ref["prio"] if ref else prioridad(tot_p.get(2025, 0)), vol=ref["vol"] if ref else 0,
+                             ev=ref["ev"] if ref else "Pedido de usuario clave", tabs=ref["tabs"] if ref else "",
+                             cu=f"CU-{c['id']}-UC-{k:03d}", clase="Puntual", variables=x["variables"] or "-", escenario=x["escenario"],
+                             detalle=x["detalle"], resultado=x["resultado"], v0=True))
+        n_cu += 1
+        n_v0 += 1
     obs = []
+    if UC_X_N1.get(c["id"]):
+        obs.append(f"Incluye {len(UC_X_N1[c['id']])} casos pedidos por usuarios clave (CU-{c['id']}-UC-…).")
     if not acciones:
         obs.append("Sin casuística definida")
     if tot_p.get(2025, 0) == 0:
@@ -427,6 +446,7 @@ txt = [
  ("Prioridad", "Sale del volumen 2025 en la auditoría de ALG para las transacciones de la acción: Alta ≥ 5.000/año, Media ≥ 500, Baja < 500, 'Sin evidencia ALG' = no hay transacciones (validar con el usuario clave)."),
  ("Tipo H / V", "V = prueba vertical (la funcionalidad dentro del proceso). H = horizontal o integrada (ciclo de punta a punta entre procesos): ver 'ALG CORE - Script de Prueba v0.xlsx', hoja E2E."),
  ("Hojas", "Resumen · Procesos N1 · Catálogo CU · Transacciones ALG · Comprobantes ALG · Variables · Tablas ALG · Hallazgos"),
+ ("Casos de usuarios clave", "Los CU-<proceso>-UC-001, 002… salen de las planillas que cargaron los usuarios clave (carpeta Key User - Usuarios Claves) y que el catálogo no tenía o cubría en parte. El Detalle del caso dice quién lo pidió, en qué fila y a qué caso amplía. Entran todos en el Script de Prueba."),
  ("Para los usuarios clave", "En 'Catálogo CU', completar 'Validación usuario clave' (Validado / Modificar / No aplica / Agregar caso) y 'Observaciones'. Los casos nuevos se agregan copiando una fila y usando el siguiente número de CU."),
  ("Regenerar", "Los scripts de la carpeta 'scripts' regeneran estos archivos con una nueva exportación de ALG: 01_resumir_auditoria.py y luego 02_generar_base_cu.py. La casuística se edita en scripts/casuistica.py."),
 ]
@@ -584,7 +604,7 @@ tabla(ws_e, hdr_e, rows_e, [11, 8, 30, 14, 5, 6, 26, 18, 50, 14, 45, 16, 35, 11,
 ws_pv = wb2.create_sheet("Pruebas Verticales")
 rows_v = []
 k = 0
-for x in catalogo:
+for x in sorted(catalogo, key=lambda x: "-UC-" in x["cu"]):  # los de usuarios clave al final: no corre la numeración PV
     if not x["v0"]:
         continue
     k += 1

@@ -723,7 +723,7 @@ for p in E2E:
                       ", ".join(RESP_NEG[neg].keys()) if neg in RESP_NEG else "", "UAT1"])
 por_accion = defaultdict(list)
 for c in CU:
-    if c["Prioridad"] in ("Alta", "Media") and c["Negocio"] != "Transversal":
+    if c["Prioridad"] in ("Alta", "Media") and c["Negocio"] != "Transversal" and "-UC-" not in c["ID CU"]:
         por_accion[(c["id N1"], c["Acción / Funcionalidad"])].append(c)
 for (idn, acc), lst in por_accion.items():
     comb = [c for c in lst if c["Clase de caso"] in ("Combinatorio", "Puntual")]
@@ -742,6 +742,12 @@ for p in E2E:
         k += 1
         casos_uat.append([f"UAT-{k:04d}", "Cierre de mes", p["ID Paso"], "Contabilidad", p["id N1"], p["Nivel 1"], p["Acción a ejecutar"],
                           p["Resultado esperado"], ", ".join(RESP_NEG["Contabilidad"].keys()), "UAT2"])
+# Los casos que pidieron los usuarios clave los valida quien los pidió: todos en UAT1, al final para no correr la numeración.
+for c in CU:
+    if "-UC-" in c["ID CU"]:
+        k += 1
+        casos_uat.append([f"UAT-{k:04d}", "Pedido de usuario clave", c["ID CU"], c["Negocio"], str(c["id N1"]), c["Nivel 1"],
+                          f'{c["Acción / Funcionalidad"]}: {c["Escenario"]}', c["Resultado esperado"], c["Responsable del Caso"], "UAT1"])
 ws = wb.create_sheet("Casos UAT")
 titulo(ws, "Casos UAT", "UAT1: E2E y casos de prioridad Alta (3 escenarios y 1 negativo por acción) y Media (1 escenario). UAT2: día típico, cierre de mes y regresión de lo fallado.")
 HU = ["ID UAT", "Origen", "ID referencia", "Negocio", "id N1", "Nivel 1", "Escenario a ejecutar", "Resultado esperado", "Usuario clave",
