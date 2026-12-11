@@ -150,7 +150,7 @@ filas = [
     ("Cutover", "Lista de actividades de la puesta en marcha (D-30 a D+60) con fecha calculada desde la fecha de salida."),
     ("Estrategia de Pruebas", "Qué es IT y qué es UAT, quién ejecuta, entornos, criterios de entrada y salida y severidad de defectos."),
     ("Plan IT", "Ciclos IT1, IT2 e IT3: alcance, fechas, casos por negocio, interfaces y pruebas de volumen y rendimiento."),
-    ("Casos IT", "Los 1.051 casos de uso y los 13 ciclos E2E asignados a un ciclo IT, con columnas para registrar la ejecución."),
+    ("Casos IT", f"Los {len(CU):,} casos de uso".replace(",", ".") + " y los 13 ciclos E2E asignados a un ciclo IT, con columnas para registrar la ejecución."),
     ("Plan UAT", "Ciclos UAT1 y UAT2, sesiones por negocio con sus usuarios clave, escenarios de día típico y cierre de mes."),
     ("Casos UAT", "Escenarios que ejecutan los usuarios clave (E2E, casos de prioridad Alta y Media, día típico), con su registro."),
     ("Aceptación UAT", "Tablero de aceptación por negocio, con el cálculo del criterio de salida y la firma del usuario clave."),
@@ -174,8 +174,10 @@ for rr in range(r, r + 4):
     ws.cell(row=rr, column=2).alignment = WRAP
 r = seccion(ws, r + 5, "Supuestos a confirmar")
 sup = ["El nuevo ERP reemplaza el núcleo de ALG para todos los negocios en una única salida (big bang); ver hoja Implementación.",
-       "Inicio del proyecto el 04/01/2027 y salida objetivo el 01/10/2027. Son valores de ejemplo: se cambian en Parámetros.",
-       "El proveedor del ERP no está definido: las duraciones son referencias para un ERP de mercado con parametrización y desarrollos acotados.",
+       "Inicio del proyecto el 04/01/2027 y salida en vivo el 01/10/2027, con maestros y partidas abiertas migrados al 30/09/2027. Se cambian en Parámetros.",
+       "El proveedor es Algoritmo (ALG CORE). Las duraciones son referencias: se ajustan con el plan de trabajo de Algoritmo.",
+       "Desde el 04/01/2027 hay un ambiente de pruebas propio con el circuito de Insumos configurado; los maestros se importan tal cual de ALG para tener volumen. La depuración final se hace sobre ALG productivo antes de la migración del 30/09.",
+       "Agentes de IA y usuarios prueban en ventanas o empresas separadas, con usuarios de agente de nomenclatura propia, para no pisarse los datos.",
        "El cierre de ejercicio no figura en el export (falta la tabla ejercicios); si conviene salir con el inicio de ejercicio, mover la fecha objetivo.",
        "Se migran maestros, saldos y pendientes. El histórico de comprobantes queda en ALG en modo consulta."]
 for i, s_ in enumerate(sup):
@@ -190,7 +192,7 @@ titulo(ws, "Parámetros del plan", "Cambiar las celdas amarillas: fechas y durac
 par = [
     ("Fecha de inicio del proyecto (lunes)", datetime.date(2027, 1, 4), "Primer día de la fase 0. Debe ser lunes."),
     ("Fecha objetivo de salida en vivo", datetime.date(2027, 10, 1), "Primer día hábil de un mes de bajo volumen (ver hoja Implementación)."),
-    ("Salida según el plan de trabajo", f"=INDEX({PT}$J:$J,MATCH(\"H6\",{PT}$A:$A,0))+3", "Lunes siguiente al hito H6 del Plan de Trabajo."),
+    ("Salida según el plan de trabajo", f"=INDEX({PT}$J:$J,MATCH(\"H6\",{PT}$A:$A,0))", "Fecha del hito H6 (salida en vivo) del Plan de Trabajo."),
     ("Holgura hasta la fecha objetivo (semanas)", "=ROUND((C5-C6)/7,1)", "Si es negativa, el plan no llega a la fecha objetivo."),
     ("Mes de salida", "=INDEX({\"Ene\",\"Feb\",\"Mar\",\"Abr\",\"May\",\"Jun\",\"Jul\",\"Ago\",\"Sep\",\"Oct\",\"Nov\",\"Dic\"},MONTH(C5))", ""),
     ("Alerta de ventana", "=IF(OR(MONTH(C5)=4,MONTH(C5)=5,MONTH(C5)=6,MONTH(C5)=12),\"Mes de alto volumen: no recomendado\",IF(DAY(C5)>5,\"No es inicio de mes\",\"Ventana adecuada\"))",
@@ -224,9 +226,13 @@ TAREAS = [
     ("0.2", "Tarea", "Plan de proyecto, comités y circuito de aprobación", "PM TH / PM proveedor", "Plan aprobado; comité semanal y de dirección quincenal", "0.1", 0, 1),
     ("0.3", "Tarea", "Provisión de entornos (desarrollo, IT, UAT, producción) y accesos", "TH Tecnología / Proveedor", "Entornos disponibles", "0.1", 0, 3),
     ("0.4", "Tarea", "Herramienta de gestión de pruebas y defectos", "Líder de pruebas", "Herramienta configurada (o este libro)", "0.1", 0, 1),
+    ("0.5", "Tarea", "Ambiente de pruebas TH disponible el 04/01 con el circuito de Insumos configurado y los maestros importados tal cual de ALG", "Algoritmo / TH Tecnología", "Ambiente de pruebas con Insumos y volumen de datos", "", 0, 1),
+    ("0.6", "Tarea", "Ventanas o empresas separadas para agentes de IA y para usuarios; usuarios de agente con nomenclatura propia", "TH Tecnología", "Dos ambientes y usuarios de agente identificables en la auditoría", "0.5", 0, 2),
+    ("0.7", "Tarea", "Revisión interna del plan y de la Base de Casos de Uso (equipo de proyecto y gerencia) antes de liberarla", "PM TH / Gerencia", "Plan y catálogo con aval interno", "", 0, 1),
     ("H0", "Hito", "Hito H0: proyecto iniciado", "Sponsor", "", "0.2", 0, 0),
     ("F1", "Fase", "Fase 1 - Validación de casos de uso y diseño (fit-gap)"),
-    ("1.1", "Tarea", "Validar la Base de Casos de Uso con los usuarios clave (1.051 casos)", "Usuarios clave", "Catálogo validado (columna Validación usuario clave)", "H0", 0, 4),
+    ("1.9", "Tarea", "Inducción a los usuarios clave: qué contempla el catálogo y qué no (EESS de Combustible, Siembras Asociadas, consultas a medida, comisiones)", "PM TH", "Correo de inducción y reunión por negocio", "0.7", 1, 1),
+    ("1.1", "Tarea", f"Validar la Base de Casos de Uso con los usuarios clave ({len(CU):,} casos): aprobar, marcar No aplica con motivo, proponer cambios y agregar los que falten".replace(",", "."), "Usuarios clave", "Catálogo aprobado por cada usuario clave (en la app)", "H0", 0, 4),
     ("1.2", "Tarea", "Confirmar los 13 procesos sin evidencia en ALG y depurar los 121 comprobantes sin uso", "Líderes de negocio", "Alcance confirmado y lista de comprobantes a no migrar", "H0", 0, 2),
     ("1.3", "Tarea", "Talleres fit-gap por negocio sobre los procesos N1", "Proveedor / Usuarios clave", "Documento fit-gap por negocio", "H0", 0, 5),
     ("1.4", "Tarea", "Diseño de estructura y parametrización (empresas, 19 sucursales, depósitos, plan de cuentas, comprobantes)", "Proveedor / Contabilidad", "Documento de parametrización", "H0", 2, 4),
@@ -235,6 +241,11 @@ TAREAS = [
     ("1.7", "Tarea", "Diseño de roles, perfiles, segregación de funciones y usuarios de servicio", "Seguridad TH / Auditoría", "Matriz de roles", "1.3", 0, 2),
     ("1.8", "Tarea", "Ajustar el Script de Prueba v0 al fit-gap (pasa a v1)", "Líder de pruebas", "Script de Prueba v1", "1.1", 0, 1),
     ("H1", "Hito", "Hito H1: diseño aprobado (fit-gap firmado)", "Comité de dirección", "", "1.7", 0, 0),
+    ("FA", "Fase", "Fase A - Ambiente de pruebas, agentes y punto de control de abril"),
+    ("A.1", "Tarea", "Agentes de IA en su ventana: volumen de datos, casuística del catálogo y documentación propia (instructivos de trabajo)", "TH Tecnología", "Datos de volumen, casos corridos y borradores de instructivos", "0.6", 0, 14),
+    ("A.2", "Tarea", "Recorrido de los usuarios clave en el ambiente de pruebas: Insumos primero, el resto a medida que se configura", "Usuarios clave", "Usuarios clave que entraron y probaron su circuito", "H0", 0, 15),
+    ("A.3", "Tarea", "Enlazar las pruebas con la auditoría de ALG CORE por usuario (agentes y usuarios clave) para el monitoreo de avance", "TH Tecnología", "Tablero de avance por usuario desde la auditoría", "0.6", 2, 3),
+    ("HA", "Hito", "Hito HA: punto de control de abril: los usuarios clave confirman si el sistema les sirve", "Comité de dirección", "", "A.2", 0, 0),
     ("F2", "Fase", "Fase 2 - Construcción y configuración"),
     ("2.1", "Tarea", "Parametrización del sistema por negocio", "Proveedor", "Sistema parametrizado en el entorno IT", "H1", 0, 8),
     ("2.2", "Tarea", "Desarrollo de los gaps aprobados", "Proveedor", "Desarrollos con prueba unitaria", "H1", 0, 10),
@@ -258,6 +269,7 @@ TAREAS = [
     ("4.3", "Tarea", "UAT1 - Escenarios por negocio y E2E", "Usuarios clave", "Casos UAT1 ejecutados", "H3", 0, 3),
     ("4.4", "Tarea", "Corrección de defectos de UAT", "Proveedor", "Defectos resueltos y re-testeados", "H3", 1, 3),
     ("4.5", "Tarea", "UAT2 - Regresión, día típico y cierre de mes", "Usuarios clave", "Casos UAT2 ejecutados", "4.3", 0, 2),
+    ("4.7", "Tarea", "Control cruzado de UAT contra la auditoría: cada caso OK tiene evidencia del usuario que lo probó (comprobantes y operaciones)", "Líder de pruebas", "Informe de evidencia por usuario y caso", "4.3", 0, 5),
     ("4.6", "Tarea", "Aceptación formal por negocio", "Líderes de negocio", "Actas de aceptación firmadas", "4.5", 0, 1),
     ("H4", "Hito", "Hito H4: UAT aprobada", "Comité de dirección", "", "4.6", 0, 0),
     ("F5", "Fase", "Fase 5 - Preparación de la salida"),
@@ -265,14 +277,15 @@ TAREAS = [
     ("5.2", "Tarea", "Preparación de producción (entorno, integraciones productivas, certificados ARCA)", "TH Tecnología", "Producción lista", "H3", 0, 5),
     ("5.3", "Tarea", "Mock 3 de migración: ensayo general del cutover con tiempos", "Equipo de datos", "Cutover ensayado y cronometrado", "4.3", 0, 2),
     ("5.4", "Tarea", "Plan de cutover y contingencia aprobado", "PM TH", "Plan de cutover firmado", "4.5", 0, 1),
+    ("5.5", "Tarea", "Depuración final de maestros (productores, artículos, campos, cuentas) sobre ALG productivo, con las reglas de los mocks", "Equipo de datos / Usuarios clave", "Maestros depurados en ALG", "5.3", 0, 5),
     ("H5", "Hito", "Hito H5: decisión Go / No-Go", "Comité de dirección", "", "H4", 0, 0),
     ("F6", "Fase", "Fase 6 - Puesta en marcha"),
-    ("6.1", "Tarea", "Cierre de mes en ALG, congelamiento y extracción de saldos", "Usuarios clave / Datos", "Saldos de cierre de ALG", "H5", 0, 1),
-    ("6.2", "Tarea", "Migración final, conciliación de saldos y habilitación de usuarios", "Equipo de datos", "Saldos conciliados y firmados", "6.1", 0, 1),
-    ("H6", "Hito", "Hito H6: salida en vivo", "Sponsor", "", "6.2", 0, 0),
+    ("6.1", "Tarea", "Congelamiento de maestros en ALG y corte de operaciones al 30/09", "Usuarios clave / Datos", "ALG congelado y pendientes identificados", "5.5", 0, 1),
+    ("6.2", "Tarea", "Migración final de maestros y partidas abiertas al 30/09, conciliación y habilitación de usuarios", "Equipo de datos", "Saldos conciliados y firmados", "5.5", 0, 1),
+    ("H6", "Hito", "Hito H6: salida en vivo (01/10)", "Sponsor", "", "6.2", 0, 0),
     ("F7", "Fase", "Fase 7 - Soporte post-salida (hypercare)"),
     ("7.1", "Tarea", "Soporte intensivo: mesa de ayuda y soporte en sucursales de mayor volumen", "Proveedor / TH Tecnología", "Incidentes atendidos según SLA", "H6", 0, 6),
-    ("7.2", "Tarea", "Primer cierre mensual contable e impositivo en el nuevo sistema", "Contabilidad / Impuestos", "Cierre del primer mes", "H6", 3, 2),
+    ("7.2", "Tarea", "Cierre de septiembre en ALG y primer cierre mensual (octubre) en el nuevo sistema", "Contabilidad / Impuestos", "Cierre del primer mes", "H6", 3, 2),
     ("7.3", "Tarea", "ALG en modo consulta y conciliación paralela de saldos", "Usuarios clave", "Conciliación sin diferencias", "H6", 0, 8),
     ("7.4", "Tarea", "Cierre del proyecto y traspaso a soporte", "PM TH", "Acta de cierre y lecciones aprendidas", "7.1", 2, 1),
     ("H7", "Hito", "Hito H7: proyecto cerrado", "Sponsor", "", "7.4", 0, 0),
@@ -412,7 +425,8 @@ r = seccion(ws, r + 2, "3. Criterios Go / No-Go (comité en el hito H5)")
 gng = [
     ("UAT aprobada y firmada por todos los negocios", "100% de actas firmadas", "Líderes de negocio"),
     ("Defectos abiertos", "0 críticos y 0 altos; medios con fecha y alternativa operativa", "Líder de pruebas"),
-    ("Ciclos E2E", "13 de 13 ciclos E2E OK en UAT", "Líder de pruebas"),
+    ("Ciclos E2E", "Todos los ciclos E2E en alcance OK en UAT (Siembras Asociadas queda fuera por defecto)", "Líder de pruebas"),
+    ("Evidencia de UAT", "Cada caso UAT OK tiene evidencia en la auditoría del usuario que lo probó (control cruzado, tarea 4.7)", "Líder de pruebas"),
     ("Migración ensayada (mock 3)", "Saldos conciliados 100% y tiempo de cutover dentro de la ventana", "Equipo de datos"),
     ("Integraciones productivas", "ARCA/AFIP, ARBA, SENASA, bancos, SiloHub y entregadores probados contra producción u homologación", "TH Tecnología"),
     ("Usuarios", "100% de usuarios con rol asignado y capacitación aprobada", "RR.HH. / PM TH"),
@@ -501,10 +515,10 @@ CUT = [
     (-21, "Preparación", "Mock 3: ensayo general con tiempos de cada paso", "Equipo de datos"),
     (-14, "Preparación", "Usuarios finales creados con su rol y capacitación aprobada", "Seguridad TH / RR.HH."),
     (-10, "Congelamiento", "Congelar maestros y parametrización en ALG (solo urgencias aprobadas)", "Líderes de negocio"),
-    (-7, "Congelamiento", "Migrar maestros definitivos y validarlos", "Equipo de datos"),
-    (-3, "Cierre ALG", "Cierre del mes en ALG: facturación, liquidaciones, diferencia de cambio, asientos", "Usuarios clave"),
-    (-2, "Cierre ALG", "ALG pasa a solo consulta; desactivar usuarios de servicio e integraciones de ALG", "TH Tecnología"),
-    (-2, "Migración", "Extraer saldos, stock y pendientes de ALG", "Equipo de datos"),
+    (-7, "Congelamiento", "Migrar maestros definitivos (depurados sobre ALG productivo) y validarlos", "Equipo de datos"),
+    (-3, "Cierre ALG", "Últimas facturaciones y liquidaciones del mes en ALG; pendientes identificados para migrar", "Usuarios clave"),
+    (-1, "Cierre ALG", "Corte de ALG al 30/09: pasa a solo consulta; desactivar usuarios de servicio e integraciones de ALG", "TH Tecnología"),
+    (-1, "Migración", "Extraer saldos, stock y partidas abiertas al 30/09 de ALG", "Equipo de datos"),
     (-1, "Migración", "Cargar saldos, stock y pendientes en el nuevo sistema", "Equipo de datos"),
     (-1, "Migración", "Conciliar saldos (cuentas corrientes, kilos, stock, bancos, contable) y firmar", "Usuarios clave / Contabilidad"),
     (-1, "Go-live", "Activar integraciones productivas (ARCA, ARBA, SENASA, bancos, SiloHub, entregadores, balanzas)", "TH Tecnología"),
@@ -513,6 +527,7 @@ CUT = [
     (1, "Hypercare", "Reunión diaria de incidentes (D+1 a D+15)", "PM TH"),
     (2, "Hypercare", "Fin de la ventana de vuelta atrás: decisión de continuar", "Comité de dirección"),
     (5, "Hypercare", "Conciliación de la primera semana contra los saldos iniciales", "Contabilidad"),
+    (10, "Hypercare", "Cierre contable de septiembre en ALG (diferencia de cambio, asientos) con el corte del 30/09", "Contabilidad"),
     (15, "Hypercare", "Revisión de SLA de incidentes y pase a reunión semanal", "PM TH"),
     (33, "Hypercare", "Primer cierre mensual contable e impositivo en el nuevo sistema", "Contabilidad / Impuestos"),
     (45, "Hypercare", "Primeras declaraciones juradas (IVA, IIBB, retenciones) desde el nuevo sistema", "Impuestos"),
@@ -584,11 +599,15 @@ for c in CU:
         ciclo = "IT3"
     regr = "Sí" if (ciclo == "IT1" and c["Prioridad"] == "Alta" and
                     (c["Clase de caso"] != "Combinatorio" or c["ID CU"].endswith("-001"))) else "No"
+    if str(c.get("Alcance") or "").startswith("Fuera"):  # visible, pero fuera del plan por defecto
+        ciclo, regr = "Fuera de alcance", "No"
     casos_it.append([c["ID CU"], PV_X_CU.get(c["ID CU"], ""), c["Negocio"], idn, c["Nivel 1"], c["Acción / Funcionalidad"],
                      c["Clase de caso"], c["Escenario"], c["Prioridad"], ciclo, regr])
 for cid, (nom, neg) in CICLOS_E2E.items():
     n = sum(1 for p in E2E if p["Ciclo"] == cid)
-    casos_it.append([cid, "E2E (Horizontal)", NEG_E2E.get(neg, neg), "E2E", nom, f"Ciclo E2E completo ({n} pasos)", "E2E", "", "Alta", "IT2", "Sí"])
+    fuera = NEG_E2E.get(neg, neg) == "SS.AA."
+    casos_it.append([cid, "E2E (Horizontal)", NEG_E2E.get(neg, neg), "E2E", nom, f"Ciclo E2E completo ({n} pasos)", "E2E", "", "Alta",
+                     "Fuera de alcance" if fuera else "IT2", "No" if fuera else "Sí"])
 ws = wb.create_sheet("Casos IT")
 titulo(ws, "Casos IT", "Asignación de cada caso a un ciclo IT. IT3 re-ejecuta como regresión los marcados 'Regresión IT3'.")
 HIT = ["ID caso", "ID prueba v0", "Negocio", "id N1", "Nivel 1", "Acción / funcionalidad", "Clase", "Escenario", "Prioridad", "Ciclo IT",
@@ -596,7 +615,7 @@ HIT = ["ID caso", "ID prueba v0", "Negocio", "id N1", "Nivel 1", "Acción / func
 for row in casos_it:
     row += ["", "Pendiente", None, "", ""]
 N_IT = tabla(ws, HIT, casos_it, [16, 12, 16, 7, 30, 36, 13, 40, 9, 8, 9, 14, 11, 11, 14, 11], r0=4, input_cols=(10, 11, 12, 13, 14, 15, 16))
-lista(ws, 5, "J", ["IT1", "IT2", "IT3"], len(casos_it))
+lista(ws, 5, "J", ["IT1", "IT2", "IT3", "Fuera de alcance"], len(casos_it))
 lista(ws, 5, "K", ["Sí", "No"], len(casos_it))
 EST = ["Pendiente", "OK", "Error", "Bloqueado", "N/A"]
 lista(ws, 5, "M", EST, len(casos_it))
@@ -748,6 +767,11 @@ for c in CU:
         k += 1
         casos_uat.append([f"UAT-{k:04d}", "Pedido de usuario clave", c["ID CU"], c["Negocio"], str(c["id N1"]), c["Nivel 1"],
                           f'{c["Acción / Funcionalidad"]}: {c["Escenario"]}', c["Resultado esperado"], c["Responsable del Caso"], "UAT1"])
+# Siembras Asociadas: las filas quedan (no se corre la numeración) pero fuera del plan por defecto.
+FUERA = {c["ID CU"] for c in CU if str(c.get("Alcance") or "").startswith("Fuera")}
+for row in casos_uat:
+    if row[3] == "SS.AA." or row[2] in FUERA:
+        row[9] = "Fuera de alcance"
 ws = wb.create_sheet("Casos UAT")
 titulo(ws, "Casos UAT", "UAT1: E2E y casos de prioridad Alta (3 escenarios y 1 negativo por acción) y Media (1 escenario). UAT2: día típico, cierre de mes y regresión de lo fallado.")
 HU = ["ID UAT", "Origen", "ID referencia", "Negocio", "id N1", "Nivel 1", "Escenario a ejecutar", "Resultado esperado", "Usuario clave",
@@ -755,7 +779,7 @@ HU = ["ID UAT", "Origen", "ID referencia", "Negocio", "id N1", "Nivel 1", "Escen
 for row in casos_uat:
     row += ["", "Pendiente", None, "", "", ""]
 N_UAT = tabla(ws, HU, casos_uat, [10, 11, 15, 16, 7, 26, 50, 50, 26, 8, 14, 11, 11, 14, 11, 11], r0=4, input_cols=(10, 11, 12, 13, 14, 15, 16))
-lista(ws, 5, "J", ["UAT1", "UAT2"], len(casos_uat))
+lista(ws, 5, "J", ["UAT1", "UAT2", "Fuera de alcance"], len(casos_uat))
 lista(ws, 5, "L", EST, len(casos_uat))
 lista(ws, 5, "P", ["Sí", "No"], len(casos_uat))
 semaforo(ws, f"L5:L{N_UAT}", verdes=["OK"], amarillos=["Bloqueado"], rojos=["Error"])
@@ -935,7 +959,7 @@ RIES = [
     ("Export de ALG incompleto (faltan contratos, cuentas, depósitos, especies, cheques, ejercicios y otras)", "Alta", "Alto",
      "Pedir un export completo antes del diseño de migración (tarea 1.6).", "TH Tecnología"),
     ("Calidad de maestros: actualización masiva por padrones y comprobantes sin uso", "Media", "Medio",
-     "Depurar antes del mock 1; migrar solo entidades y comprobantes con uso.", "Equipo de datos"),
+     "En el ambiente de pruebas se importan tal cual (volumen); la depuración final se hace sobre ALG productivo (tarea 5.5) y se migran solo entidades con uso.", "Equipo de datos"),
     ("Integraciones fiscales (CAE, CPE, WSLPG, COT) con cambios normativos durante el proyecto", "Media", "Alto",
      "Seguimiento normativo mensual; homologación temprana en ARCA.", "Impuestos"),
     (f"Volumen de cierre de mes ({VOL['fin_de_mes_pct']:.0%} del año en 5 días) y API SiloHub", "Media", "Alto",
@@ -948,6 +972,12 @@ RIES = [
      "Holgura de la hoja Parámetros; fecha alternativa (febrero) acordada de antemano.", "PM TH"),
     ("Resistencia al cambio y curva de aprendizaje en sucursales", "Media", "Medio",
      "Usuarios clave como multiplicadores; soporte en sitio las dos primeras semanas.", "RR.HH. / PM TH"),
+    ("Interfaces (por ejemplo, con Fin): no está acordado por escrito que Algoritmo exponga en ALG CORE los mismos endpoints que hoy", "Alta", "Alto",
+     "Pedir el compromiso explícito de Algoritmo en el diseño de integraciones (tarea 1.5) e inventariar cada interfaz con su responsable.", "TH Tecnología"),
+    ("Documentación: Algoritmo no confirmó cuándo entrega los manuales, y los genéricos no cubren la operatoria de TH", "Media", "Medio",
+     "Documentación propia desde la Base de Casos de Uso y lo que generen los agentes (instructivos de trabajo, tarea A.1).", "PM TH"),
+    ("Casos aprobados que no se prueban, o datos de agentes y usuarios que se pisan", "Media", "Alto",
+     "Lo aprobado se prueba; control cruzado de UAT contra la auditoría (tarea 4.7); ventanas separadas para agentes y usuarios (tarea 0.6).", "Líder de pruebas"),
 ]
 ws = wb.create_sheet("Riesgos")
 titulo(ws, "Riesgos del proyecto")

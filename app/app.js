@@ -26,7 +26,7 @@ const EST_EJEC = ['Pendiente', 'OK', 'Error', 'Bloqueado', 'N/A'];
 const EST_VAL = ['Pendiente', 'Validado', 'Modificar', 'No aplica'];
 const EST_DEF = ['Nuevo', 'Asignado', 'Resuelto', 'Re-test', 'Cerrado', 'Rechazado'];
 const SEV = ['Crítica', 'Alta', 'Media', 'Baja'];
-const CLS = { OK: 'ok', Validado: 'ok', Cerrado: 'ok', Terminada: 'ok', Cumple: 'ok', Hecho: 'ok', Conciliado: 'ok', Mitigado: 'ok', Aceptado: 'ok',
+const CLS = { 'A confirmar por el usuario': 'aviso', 'Fuera de alcance por defecto': 'neutro', OK: 'ok', Validado: 'ok', Cerrado: 'ok', Terminada: 'ok', Cumple: 'ok', Hecho: 'ok', Conciliado: 'ok', Mitigado: 'ok', Aceptado: 'ok',
   Error: 'error', 'No cumple': 'error', Rechazado: 'neutro', Atrasada: 'error', Bloqueada: 'error', 'Con problemas': 'error', 'Con diferencias': 'error', Materializado: 'error',
   Bloqueado: 'aviso', Modificar: 'aviso', 'En curso': 'info', Asignado: 'info', Resuelto: 'info', 'Re-test': 'info', Nuevo: 'aviso',
   Crítica: 'error', Alta: 'error', Media: 'aviso', Baja: 'neutro', 'Sin evidencia ALG': 'neutro', Abierto: 'aviso' };
@@ -69,7 +69,7 @@ function casoManual(k, r) {
   const p = PROC.find(x => String(x['id N1']) === r.idn1) || {};
   return { id: k, negocio: p.Negocio || '', n0: p['Nivel 0'] || '', idn1: r.idn1, n1: p['Nivel 1'] || '', accion: r.accion, variables: r.variables || '', escenario: r.escenario,
     detalle: r.detalle || '', resultado: r.resultado, responsable: r.responsable || '', clase: r.clase || 'Puntual', prioridad: r.prioridad || 'Media', vol: 0, evidencia: '', tablas: '',
-    v0: false, pv: '', precond: r.precond || '', pasos: r.pasos || '', ciclo: r.ciclo || '', regr: false, uat: r.uat || '',
+    v0: false, pv: '', precond: r.precond || '', pasos: r.pasos || '', ciclo: r.ciclo || '', regr: false, uat: r.uat || '', alcance: 'En alcance',
     manual: true, anulado: !!r.anulado, autor: r.autor, autor_nombre: r.autor_nombre || '', creado: r.creado };
 }
 function armarCasos() {
@@ -118,7 +118,7 @@ function calcPlan(base, ov) {
   T.forEach(t => { if (t.tipo !== 'Fase') return; const h = T.filter(x => x.fase === t.id); if (!h.length) return;
     t.ini = diso(Math.min(...h.map(x => ini[x.id]))); t.fin = diso(Math.max(...h.map(x => fin[x.id]))); });
   P.tareas = T;
-  if (fin.H6 != null) P.salida_plan = diso(fin.H6 + 3);
+  if (fin.H6 != null) P.salida_plan = diso(fin.H6);  // el hito H6 es el día de la salida en vivo
   P.holgura_sem = Math.round((dnum(P.objetivo) - dnum(P.salida_plan)) / 7 * 10) / 10;
   P.cutover = base.cutover.map(r => typeof r[6] === 'number' ? [r[0], r[1], r[2], diso(dnum(P.objetivo) + r[6]), r[4], r[5], r[6]] : r);
   P.ciclos = base.ciclos.map(c => idx[c.tarea] ? { ...c, ini: idx[c.tarea].ini, fin: idx[c.tarea].fin } : c);
@@ -300,14 +300,14 @@ const LISTAS = {
   catalogo: {
     filtros: f => [sel('negocio', 'Negocio', uniq(CU.map(c => c.negocio)), f.negocio), selUC(f), sel('idn1', 'Proceso N1', uniq(CU.filter(c => !f.negocio || c.negocio === f.negocio).map(c => c.idn1 + ' ' + c.n1)), f.idn1),
       sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), sel('clase', 'Clase', ['Combinatorio', 'Puntual', 'Negativo / control'], f.clase),
-      sel('val', 'Validación', EST_VAL, f.val), sel('origen', 'Origen', ['De la planilla', 'Agregados a mano', 'Anulados'], f.origen), buscar(f.q, 'ID, acción, escenario, responsable…')],
+      sel('val', 'Validación', EST_VAL, f.val), sel('alcance', 'Alcance', ['En alcance', 'A confirmar por el usuario', 'Fuera de alcance por defecto'], f.alcance), sel('origen', 'Origen', ['De la planilla', 'Agregados a mano', 'Anulados'], f.origen), buscar(f.q, 'ID, acción, escenario, responsable…')],
     filas: f => (f.origen === 'Anulados' ? CU_ANUL : CU).filter(c => (!f.origen || f.origen === 'Anulados' || (f.origen === 'Agregados a mano') === !!c.manual) && (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
-      && (!f.clase || c.clase === f.clase) && (!f.val || estVal(c.id) === f.val) && txt(f.q, c.id, c.accion, c.escenario, c.responsable, c.n1)),
+      && (!f.clase || c.clase === f.clase) && (!f.val || estVal(c.id) === f.val) && (!f.alcance || (c.alcance || 'En alcance') === f.alcance) && txt(f.q, c.id, c.accion, c.escenario, c.responsable, c.n1)),
     clave: c => c.id,
     cab: ['ID', 'N1', 'Acción / escenario', 'Prioridad', 'Validación'],
     fila: c => `<td class="id">${esc(c.id)}${c.manual ? ' <span class="th-status th-status--info" title="Agregado a mano">Nuevo</span>' : ''}</td><td>${esc(c.idn1)}</td><td class="wrap">${esc(c.accion)}<div class="muted">${esc(c.escenario)}</div></td><td>${st(c.prioridad)}</td><td>${c.anulado ? st('Anulado') : st(estVal(c.id))}</td>`,
     item: k => CUX[k],
-    detalle: c => fichaCU(c) + accionesCU(c) + (c.anulado ? '' : formulario('val', c.id, EST_VAL, S.val[c.id], 'Guardar validación', false)),
+    detalle: c => fichaCU(c) + accionesCU(c) + (c.anulado ? '' : formValidacion(c)),
   },
   procesos: {
     filtros: f => [sel('negocio', 'Negocio', uniq(PROC.map(p => p.Negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), buscar(f.q, 'ID, proceso, líder…')],
@@ -317,13 +317,13 @@ const LISTAS = {
     fila: p => { const cs = CU.filter(c => c.idn1 === String(p['id N1'])); const v = cs.filter(c => estVal(c.id) === 'Validado').length;
       return `<td class="id">${esc(p['id N1'])}</td><td class="wrap">${esc(p['Nivel 1'])}</td><td>${esc(p.Negocio)}</td><td class="num">${nf.format(cs.length)}</td><td class="num">${nf.format(v)}</td><td class="num">${nf.format(+p['Vol. ALG 2025'] || 0)}</td><td>${st(p.Prioridad)}</td>`; },
     detalle: p => `<h2 class="th-card__title">${esc(p['id N1'])} · ${esc(p['Nivel 1'])}</h2><div class="chips">${st(p.Prioridad)}<span class="th-status th-status--info">${esc(p.Negocio)}</span></div>
-      ${campo('Nivel 0', p['Nivel 0'])}${campo('Líder', p['Líder'])}${campo('Acciones / funcionalidades', p['Acciones / funcionalidades'])}${campo('Usuarios ALG reales (2024-26)', p['Usuarios ALG reales (2024-26)'])}
+      ${campo('Nivel 0', p['Nivel 0'])}${campo('Líder', p['Líder'])}${campo('Acciones / funcionalidades', p['Acciones / funcionalidades'])}${campo('Usuarios que registraron en ALG 2024-26 (historial, no son los responsables)', p['Usuarios ALG reales (2024-26)'])}
       ${campo('Evidencia ALG', p['Evidencia ALG'])}${campo('Tablas ALG', p['Tablas ALG'])}${campo('Observaciones', p.Observaciones)}
       <div class="acciones" style="margin-top:16px"><button class="th-btn th-btn--primario th-btn--sm" data-act="ver-cu" data-n1="${esc(p['id N1'] + ' ' + p['Nivel 1'])}" data-neg="${esc(p.Negocio)}">Ver sus casos de uso</button>
       <button class="th-btn th-btn--secundario th-btn--sm" data-act="nuevo-cu" data-idn1="${esc(p['id N1'])}"${desh('cun')}>Agregar un caso</button></div>`,
   },
   'pruebas-it': {
-    filtros: f => [sel('ciclo', 'Ciclo', ['IT1', 'IT2', 'IT3'], f.ciclo), sel('negocio', 'Negocio', uniq(IT.map(r => r.negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad),
+    filtros: f => [sel('ciclo', 'Ciclo', ['IT1', 'IT2', 'IT3', FUERA], f.ciclo), sel('negocio', 'Negocio', uniq(IT.map(r => r.negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad),
       sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'ID, acción, escenario…')],
     filas: f => IT.filter(r => (!f.ciclo || r.ciclo === f.ciclo) && (!f.negocio || r.negocio === f.negocio) && deUC(f.uc, ...ucIT(r)) && (!f.prioridad || r.prioridad === f.prioridad)
       && (!f.estado || estEjec(r.key) === f.estado) && txt(f.q, r.id, r.texto)),
@@ -344,7 +344,7 @@ const LISTAS = {
       + formulario('ejec', 'E2E-' + p.id, EST_EJEC, S.ejec['E2E-' + p.id], 'Guardar resultado', true, { ciclo: 'IT2', id: p.id, negocio: p.negocio, idn1: p.idn1 }),
   },
   uat: {
-    filtros: f => [sel('ciclo', 'Ciclo', ['UAT1', 'UAT2'], f.ciclo), sel('negocio', 'Negocio', uniq(UAT.map(u => u.negocio)), f.negocio), selUC(f), sel('origen', 'Origen', uniq(UAT.map(u => u.origen)), f.origen),
+    filtros: f => [sel('ciclo', 'Ciclo', ['UAT1', 'UAT2', FUERA], f.ciclo), sel('negocio', 'Negocio', uniq(UAT.map(u => u.negocio)), f.negocio), selUC(f), sel('origen', 'Origen', uniq(UAT.map(u => u.origen)), f.origen),
       sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'ID, escenario, usuario clave…')],
     filas: f => UAT.filter(u => (!f.ciclo || u.ciclo === f.ciclo) && (!f.negocio || u.negocio === f.negocio) && deUC(f.uc, u.usuario) && (!f.origen || u.origen === f.origen)
       && (!f.estado || estEjec('UAT-' + u.id) === f.estado) && txt(f.q, u.id, u.ref, u.escenario, u.usuario)),
@@ -382,7 +382,7 @@ function txt(q, ...campos) { if (!q) return true; const s = q.toLowerCase(); ret
 const campo = (t, v) => v ? `<h3>${esc(t)}</h3><p>${esc(v)}</p>` : '';
 function fichaCU(c, conPasos) {
   return `<h2 class="th-card__title">${esc(c.id)}</h2><p class="muted">${esc(c.negocio)} · ${esc(c.idn1)} ${esc(c.n1)}</p>
-    <div class="chips">${c.anulado ? st('Anulado') : ''}${c.manual ? '<span class="th-status th-status--info">Agregado a mano</span>' : ''}${st(c.prioridad)}<span class="th-status th-status--neutro">${esc(c.clase)}</span>${c.uat ? `<span class="th-status th-status--info">${esc(c.uat)}</span>` : ''}${c.ciclo ? `<span class="th-status th-status--info">${esc(c.ciclo)}${c.regr ? ' + regresión' : ''}</span>` : ''}${c.v0 ? '<span class="th-status th-status--ok">En script v0</span>' : ''}</div>
+    <div class="chips">${c.anulado ? st('Anulado') : ''}${c.manual ? '<span class="th-status th-status--info">Agregado a mano</span>' : ''}${c.alcance && c.alcance !== 'En alcance' ? st(c.alcance) : ''}${st(c.prioridad)}<span class="th-status th-status--neutro">${esc(c.clase)}</span>${c.uat ? `<span class="th-status th-status--info">${esc(c.uat)}</span>` : ''}${c.ciclo ? `<span class="th-status th-status--info">${esc(c.ciclo)}${c.regr ? ' + regresión' : ''}</span>` : ''}${c.v0 ? '<span class="th-status th-status--ok">En script v0</span>' : ''}</div>
     ${campo('Acción / funcionalidad', c.accion)}${campo('Escenario', c.escenario)}${campo('Detalle del caso', c.detalle)}
     ${conPasos ? campo('Precondiciones', c.precond) + campo('Pasos', c.pasos) : ''}${campo('Resultado esperado', c.resultado)}
     ${campo('Responsable del caso', c.responsable)}${campo('Uso en ALG 2025', c.vol ? nf.format(c.vol) + ' transacciones de la acción' : '')}${campo('Evidencia ALG', c.evidencia)}${campo('Tablas ALG', c.tablas)}`;
@@ -406,6 +406,24 @@ function formulario(col, key, estados, r, boton, ejec, ctx, conforme) {
     ${ejec && ctx ? `<button class="th-btn th-btn--secundario" data-act="nuevo-def" data-ciclo="${esc(ctx.ciclo)}" data-caso="${esc(ctx.id)}" data-neg="${esc(ctx.negocio)}" data-n1="${esc(ctx.idn1)}"${dis}>Registrar defecto</button>` : ''}</div>
     <p class="meta">${conRegistro() ? esc(quien(S[col][key])) : 'Solo consulta: para registrar resultados entrá a la app con tu usuario.'}</p></div>`;
 }
+// Validación del caso: "No aplica" pide el motivo; "Modificar" deja proponer el cambio sobre los campos del caso.
+const CAMPOS_PROP = [['accion', 'Acción / funcionalidad'], ['variables', 'Variables'], ['escenario', 'Escenario'], ['detalle', 'Detalle del caso'], ['resultado', 'Resultado esperado'], ['responsable', 'Responsable del caso']];
+function propuestaHtml(r) {
+  const cs = CAMPOS_PROP.filter(([k]) => r && r['p_' + k]);
+  return cs.length ? `<div class="th-alert th-alert--info" style="margin-top:12px;display:block"><b>Cambio propuesto${r.por_nombre || S.names[r.por] ? ' por ' + esc(S.names[r.por] || r.por_nombre) : ''}</b>
+    ${cs.map(([k, t]) => `<div style="margin-top:6px"><span class="muted">${esc(t)}:</span> ${esc(r['p_' + k])}</div>`).join('')}</div>` : '';
+}
+function formValidacion(c) {
+  const r = S.val[c.id] || {}, dis = desh('val'), est = r.estado || 'Pendiente';
+  const campoP = ([k, t]) => { const v = r['p_' + k] || c[k] || '', largo = ['escenario', 'detalle', 'resultado'].includes(k);
+    return `<label class="th-field"><span class="th-label">${esc(t)}</span>${largo ? `<textarea class="th-textarea" data-c="p_${k}" data-orig="${esc(c[k])}"${dis}>${esc(v)}</textarea>` : `<input class="th-input" data-c="p_${k}" data-orig="${esc(c[k])}" value="${esc(v)}"${dis}>`}</label>`; };
+  return `${est === 'Modificar' ? propuestaHtml(r) : ''}<div class="form" data-col="val" data-key="${esc(c.id)}">
+    <div class="th-field"><span class="th-label">Validación del usuario clave</span><div class="th-segmented" role="group" aria-label="Estado">${EST_VAL.map(e => `<button type="button" data-est="${esc(e)}" aria-pressed="${est === e}">${esc(e)}</button>`).join('')}</div></div>
+    <div class="propuesta${est === 'Modificar' ? '' : ' oculto'}" style="display:grid;gap:12px"><p class="muted" style="margin:0">Cambiá lo que haga falta: se guarda como propuesta y el caso original queda igual hasta que se apruebe.</p>${CAMPOS_PROP.map(campoP).join('')}</div>
+    <label class="th-field"><span class="th-label" data-lbl-obs>${est === 'No aplica' ? 'Motivo por el que no aplica (obligatorio)' : est === 'Modificar' ? 'Por qué hay que modificarlo' : 'Observaciones'}</span><textarea class="th-textarea" data-c="obs"${dis}>${esc(r.obs)}</textarea></label>
+    <div class="acciones"><button class="th-btn th-btn--primario" data-act="guardar"${dis}>Guardar validación</button></div>
+    <p class="meta">${conRegistro() ? esc(quien(r.fecha ? r : null)) : 'Solo consulta: para registrar resultados entrá a la app con tu usuario.'}</p></div>`;
+}
 function accionesCU(c) {
   if (!c.manual) return '';
   const ed = puedeEditarCU(c) ? '' : ' disabled';
@@ -427,11 +445,11 @@ function formCaso(d) {
     ${i1('accion', 'Acción / funcionalidad *', 'Ej.: Registrar factura de compra', ' list="dl-acciones"')}<datalist id="dl-acciones">${uniq(CU_BASE.filter(c => c.idn1 === d.idn1).map(c => c.accion)).map(a => `<option value="${esc(a)}">`).join('')}</datalist>
     ${i1('escenario', 'Escenario *', 'Qué caso puntual se prueba')}
     ${i1('variables', 'Variables', 'Ej.: Moneda = US$; Condición IVA = Monotributista')}
-    ${t1('detalle', 'Detalle del caso', 'Por qué hace falta, qué lo diferencia de los casos que ya están')}
+    ${t1('detalle', 'Detalle del caso *', 'Por qué hace falta, qué lo diferencia de los casos que ya están')}
     ${t1('precond', 'Precondiciones', 'Datos o configuración que tienen que existir antes')}
     ${t1('pasos', 'Pasos', '1) …\n2) …')}
     ${t1('resultado', 'Resultado esperado *', 'Qué tiene que pasar en el sistema')}
-    ${i1('responsable', 'Responsable del caso', 'Usuario clave', ' list="dl-uc"')}<datalist id="dl-uc">${UCLAVES.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    ${i1('responsable', 'Responsable del caso *', 'Usuario clave', ' list="dl-uc"')}<datalist id="dl-uc">${UCLAVES.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <div class="th-grid th-grid--2">${s1('prioridad', 'Prioridad', [['Alta', 'Alta'], ['Media', 'Media'], ['Baja', 'Baja']])}${s1('clase', 'Clase', [['Puntual', 'Puntual'], ['Combinatorio', 'Combinatorio'], ['Negativo / control', 'Negativo / control']])}
     ${s1('ciclo', 'Prueba integral (IT)', [['', 'No entra en IT'], ['IT1', 'IT1'], ['IT2', 'IT2'], ['IT3', 'IT3']])}${s1('uat', 'Prueba de usuarios (UAT)', [['', 'No entra en UAT'], ['UAT1', 'UAT1'], ['UAT2', 'UAT2']])}</div>
     <div class="acciones"><button class="th-btn th-btn--primario" data-act="guardar-cu"${dis}>${nuevo ? 'Agregar caso' : 'Guardar cambios'}</button><button class="th-btn th-btn--secundario" data-act="cancelar-cu">Cancelar</button></div>
@@ -452,9 +470,14 @@ function formDefecto(d) {
     <p class="meta">${d.fecha ? esc(quien(d)) : 'Severidad: Crítica bloquea un proceso o da datos fiscales/contables incorrectos; Alta da importes, kilos o stock incorrectos.'}</p></div>`;
 }
 
+const notaAlcance = () => `<details class="th-card alcance mb"><summary><b>Qué contempla este catálogo y qué no</b> <span class="muted">· tocá para ver</span></summary>
+  <p>Los casos salen de lo que se registra hoy en ALG (auditoría de transacciones 2024-2025), de los procesos del calendario y de lo que pidieron los usuarios clave en sus planillas (casos CU-…-UC-…).</p>
+  <p><b>No están contemplados por defecto:</b> consultas y reportes armados a medida (las "queries" de cada usuario), salvo los que pidió algún usuario clave; cambios de parámetros del sistema más allá de la parametrización general; la liquidación de comisiones como proceso propio (solo figura como deducción en contratos y facturas); la modificación o anulación manual de asientos.</p>
+  <p><b>Fuera de alcance por defecto:</b> el circuito de producción de Siembras Asociadas (queda visible, pero fuera del plan de pruebas hasta que se confirme). <b>A confirmar por el usuario:</b> las operaciones de estación de servicio (EESS) de Combustible.</p>
+  <p>Si tu operación necesita algo que no está, agregalo con <b>Nuevo caso</b>. Si un caso no corresponde, marcalo <b>No aplica</b> con el motivo: lo que se aprueba acá es lo que se prueba después.</p></details>`;
 function vistaLista(v) {
   const L = LISTAS[v], f = (S.f[v] ||= {});
-  return `${S.soloConsulta ? avisoHtml() : ''}<section class="th-card toolbar-card"><div class="th-toolbar">${L.filtros(f).join('')}
+  return `${S.soloConsulta ? avisoHtml() : ''}${v === 'catalogo' ? notaAlcance() : ''}<section class="th-card toolbar-card"><div class="th-toolbar">${L.filtros(f).join('')}
     <div class="th-toolbar__actions">${v === 'catalogo' ? `<button class="th-btn th-btn--primario" data-act="nuevo-cu"${desh('cun')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo caso</button>` : ''}${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${desh('def')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
     <div class="th-split"><div id="lst"></div><aside class="th-card det" id="det" aria-live="polite"></aside></div>`;
 }
@@ -488,23 +511,26 @@ function refrescarDetalle(forzar) {
 const avisoHtml = () => `<div class="th-alert th-alert--info mb" role="status"><svg class="th-icon"><use href="#i-info"/></svg>Modo consulta: esta copia no está conectada a la base compartida, así que se puede ver todo pero no registrar resultados.</div>`;
 
 // ---------------------------------------------------------------- pantallas
+// Lo que está fuera de alcance por defecto (Siembras Asociadas) se ve en las listas pero no cuenta en el avance.
+const FUERA = 'Fuera de alcance', enPlan = r => r.ciclo !== FUERA;
 function contar() {
-  const ejecIT = IT.filter(r => estEjec(r.key) !== 'Pendiente').length, okIT = IT.filter(r => estEjec(r.key) === 'OK').length;
-  const ejecU = UAT.filter(u => estEjec('UAT-' + u.id) !== 'Pendiente').length, okU = UAT.filter(u => estEjec('UAT-' + u.id) === 'OK').length;
+  const ITp = IT.filter(enPlan), UATp = UAT.filter(enPlan);
+  const ejecIT = ITp.filter(r => estEjec(r.key) !== 'Pendiente').length, okIT = ITp.filter(r => estEjec(r.key) === 'OK').length;
+  const ejecU = UATp.filter(u => estEjec('UAT-' + u.id) !== 'Pendiente').length, okU = UATp.filter(u => estEjec('UAT-' + u.id) === 'OK').length;
   const val = CU.filter(c => estVal(c.id) === 'Validado').length, mod = CU.filter(c => estVal(c.id) === 'Modificar').length;
   const ab = Object.values(S.def).filter(d => !['Cerrado', 'Rechazado'].includes(d.estado));
-  return { ejecIT, okIT, ejecU, okU, val, mod, ab, crit: ab.filter(d => d.severidad === 'Crítica' || d.severidad === 'Alta').length };
+  return { ejecIT, okIT, ejecU, okU, nIT: ITp.length, nU: UATp.length, val, mod, ab, crit: ab.filter(d => d.severidad === 'Crítica' || d.severidad === 'Alta').length };
 }
 function vInicio() {
   const c = contar(), P = PLAN, h = hoy();
   const hitos = P.tareas.filter(t => t.tipo === 'Hito' && dnum(t.fin) >= h).slice(0, 6);
-  const negs = uniq(IT.map(r => r.negocio));
-  const bars = negs.map(n => { const rs = IT.filter(r => r.negocio === n), e = rs.filter(r => estEjec(r.key) !== 'Pendiente').length, o = rs.filter(r => estEjec(r.key) === 'OK').length;
+  const negs = uniq(IT.filter(enPlan).map(r => r.negocio));
+  const bars = negs.map(n => { const rs = IT.filter(r => enPlan(r) && r.negocio === n), e = rs.filter(r => estEjec(r.key) !== 'Pendiente').length, o = rs.filter(r => estEjec(r.key) === 'OK').length;
     return `<div class="bar"><span>${esc(n)}</span><span class="bar__track"><span class="bar__fill" style="width:${(e / rs.length * 100).toFixed(1)}%"></span><span class="bar__ok" style="width:${(o / rs.length * 100).toFixed(1)}%"></span></span><span class="bar__num">${nf.format(e)} / ${nf.format(rs.length)}</span></div>`; }).join('');
   return `${S.soloConsulta ? avisoHtml() : ''}<div class="th-kpis mb">
     <div class="th-kpi"><div class="th-kpi__label">Casos de uso validados</div><div class="th-kpi__value">${nf.format(c.val)} <small class="muted">de ${nf.format(CU.length)}</small></div><div class="th-kpi__trend">${nf.format(c.mod)} a modificar</div></div>
-    <div class="th-kpi"><div class="th-kpi__label">Pruebas IT ejecutadas</div><div class="th-kpi__value">${pf(c.ejecIT / IT.length)}</div><div class="th-kpi__trend${c.okIT ? ' is-up' : ''}">${nf.format(c.okIT)} OK de ${nf.format(IT.length)}</div></div>
-    <div class="th-kpi"><div class="th-kpi__label">Pruebas UAT ejecutadas</div><div class="th-kpi__value">${pf(c.ejecU / UAT.length)}</div><div class="th-kpi__trend${c.okU ? ' is-up' : ''}">${nf.format(c.okU)} OK de ${nf.format(UAT.length)}</div></div>
+    <div class="th-kpi"><div class="th-kpi__label">Pruebas IT ejecutadas</div><div class="th-kpi__value">${pf(c.ejecIT / c.nIT)}</div><div class="th-kpi__trend${c.okIT ? ' is-up' : ''}">${nf.format(c.okIT)} OK de ${nf.format(c.nIT)}</div></div>
+    <div class="th-kpi"><div class="th-kpi__label">Pruebas UAT ejecutadas</div><div class="th-kpi__value">${pf(c.ejecU / c.nU)}</div><div class="th-kpi__trend${c.okU ? ' is-up' : ''}">${nf.format(c.okU)} OK de ${nf.format(c.nU)}</div></div>
     <div class="th-kpi"><div class="th-kpi__label">Defectos abiertos</div><div class="th-kpi__value">${nf.format(c.ab.length)}</div><div class="th-kpi__trend${c.crit ? ' is-down' : ''}">${nf.format(c.crit)} críticos o altos</div></div></div>
     <div class="th-split"><div class="th-stack">
       <section class="th-card"><div class="th-card__header"><div><h2 class="th-card__title">Avance de pruebas IT por negocio</h2><p class="th-card__subtitle">Pruebas ejecutadas sobre el total del negocio (incluye regresión y ciclos E2E).</p></div></div>
@@ -797,7 +823,15 @@ main.addEventListener('keydown', e => { const tr = e.target.closest('#lst tbody 
 main.addEventListener('click', async e => {
   const tr = e.target.closest('#lst tbody tr'); if (tr) { elegir(tr); return; }
   const seg = e.target.closest('.th-segmented button[data-est]');
-  if (seg) { seg.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === seg))); return; }
+  if (seg) {
+    seg.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === seg)));
+    const fm = seg.closest('.form[data-col="val"]');
+    if (fm) {
+      const e = seg.dataset.est; fm.querySelector('.propuesta').classList.toggle('oculto', e !== 'Modificar');
+      fm.querySelector('[data-lbl-obs]').textContent = e === 'No aplica' ? 'Motivo por el que no aplica (obligatorio)' : e === 'Modificar' ? 'Por qué hay que modificarlo' : 'Observaciones';
+    }
+    return;
+  }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'limpiar') { S.f[S.vista] = {}; S.pag[S.vista] = 0; main.innerHTML = vistaLista(S.vista); refrescarDetalle(true); dibujarLista(); }
@@ -820,6 +854,12 @@ main.addEventListener('click', async e => {
   else if (act === 'guardar') {
     const fm = b.closest('.form'), data = { estado: (fm.querySelector('[aria-pressed="true"]') || {}).dataset?.est || 'Pendiente' };
     fm.querySelectorAll('[data-c]').forEach(x => { data[x.dataset.c] = x.type === 'checkbox' ? x.checked : x.value.trim(); });
+    if (fm.dataset.col === 'val') {
+      // Solo se guarda como propuesta lo que cambió respecto del caso.
+      fm.querySelectorAll('[data-c^="p_"]').forEach(x => { if (data.estado !== 'Modificar' || x.value.trim() === (x.dataset.orig || '').trim()) data[x.dataset.c] = ''; });
+      if (data.estado === 'No aplica' && !data.obs) { toast('Escribí por qué el caso no aplica.', true); fm.querySelector('[data-c="obs"]').focus(); return; }
+      if (data.estado === 'Modificar' && !data.obs && !CAMPOS_PROP.some(([k]) => data['p_' + k])) { toast('Cambiá algún campo del caso o explicá qué hay que modificar.', true); return; }
+    }
     b.disabled = true; const ok = await guardar(fm.dataset.col, fm.dataset.key, data); b.disabled = false;
     if (ok) { dibujarLista(); refrescarDetalle(true); }
   }
@@ -841,7 +881,8 @@ main.addEventListener('click', async e => {
   else if (act === 'guardar-cu') {
     const fm = b.closest('.form'), data = {};
     fm.querySelectorAll('[data-c]').forEach(x => { data[x.dataset.c] = x.value.trim(); });
-    const falta = !data.idn1 ? 'el proceso Nivel 1' : !data.accion ? 'la acción o funcionalidad' : !data.escenario ? 'el escenario' : !data.resultado ? 'el resultado esperado' : '';
+    const falta = !data.idn1 ? 'el proceso Nivel 1' : !data.accion ? 'la acción o funcionalidad' : !data.escenario ? 'el escenario' : !data.detalle ? 'el detalle del caso'
+      : !data.resultado ? 'el resultado esperado' : !data.responsable ? 'el responsable del caso' : '';
     if (falta) { toast(`Completá ${falta}.`, true); return; }
     let key = fm.dataset.key;
     if (key) data.anulado = !!(S.cun[key] && S.cun[key].anulado);

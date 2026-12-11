@@ -1037,9 +1037,9 @@ USUARIOS_CLAVE = {
 
 # ---------------------------------------------------------------- Transversales (propuestos: no están en CalendarioFINAL)
 TRANSVERSALES = [
-    dict(orden=99, negocio="Transversal", lider="(a definir)", n0="Seguridad y Accesos", id="T.01", n1="Usuarios, roles, login y auditoría", dias=2),
-    dict(orden=99, negocio="Transversal", lider="(a definir)", n0="Maestros", id="T.02", n1="Maestro de artículos y listas de precios", dias=2),
-    dict(orden=99, negocio="Transversal", lider="(a definir)", n0="Integraciones", id="T.03", n1="Integraciones externas (SiloHub, entregadores, AFIP/ARCA, ARBA, SENASA, bancos)", dias=3),
+    dict(orden=99, negocio="Transversal", lider="Sistemas", n0="Seguridad y Accesos", id="T.01", n1="Usuarios, roles, login y auditoría", dias=2),
+    dict(orden=99, negocio="Transversal", lider="Sistemas", n0="Maestros", id="T.02", n1="Maestro de artículos y listas de precios", dias=2),
+    dict(orden=99, negocio="Transversal", lider="Sistemas", n0="Integraciones", id="T.03", n1="Integraciones externas (SiloHub, entregadores, AFIP/ARCA, ARBA, SENASA, bancos)", dias=3),
 ]
 P["T.01"] = [
     A("Usuarios, roles y control de acceso",

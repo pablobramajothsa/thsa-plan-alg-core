@@ -19,7 +19,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 // ── Registros: val (validación de casos), ejec (pruebas), def (defectos), est (estados del plan),
 //    cun (casos de uso agregados a mano: los edita quien los cargó o un administrador) ──
 const CAMPOS = {
-  val: ['estado', 'obs'],
+  val: ['estado', 'obs', 'p_accion', 'p_variables', 'p_escenario', 'p_detalle', 'p_resultado', 'p_responsable'],
   cun: ['idn1', 'accion', 'variables', 'escenario', 'detalle', 'precond', 'pasos', 'resultado', 'responsable', 'prioridad', 'clase', 'ciclo', 'uat', 'anulado'],
   ejec: ['estado', 'evidencia', 'defecto', 'obs', 'conforme'],
   def: ['ciclo', 'severidad', 'caso', 'negocio', 'estado', 'asignado', 'descripcion', 'pasos'],
@@ -31,7 +31,7 @@ const OPC_CUN = { prioridad: ['Alta', 'Media', 'Baja'], clase: ['Combinatorio', 
 // Valida un caso de uso agregado a mano. Devuelve el mensaje de error o null.
 function errorCasoNuevo(d) {
   if (!/^[A-Za-z0-9.]{1,8}$/.test(d.idn1 || '')) return 'Elegí el proceso Nivel 1 del caso.';
-  for (const [c, n] of [['accion', 'la acción o funcionalidad'], ['escenario', 'el escenario'], ['resultado', 'el resultado esperado']]) {
+  for (const [c, n] of [['accion', 'la acción o funcionalidad'], ['escenario', 'el escenario'], ['detalle', 'el detalle del caso'], ['resultado', 'el resultado esperado'], ['responsable', 'el responsable del caso']]) {
     if (!String(d[c] || '').trim()) return `Completá ${n}.`;
   }
   for (const [c, ops] of Object.entries(OPC_CUN)) if (d[c] !== undefined && !ops.includes(d[c])) return `El valor de "${c}" no es válido.`;
@@ -69,6 +69,14 @@ router.put('/registros/:col/:k', (req, res) => {
   const data = {};
   for (const c of CAMPOS[col]) if (req.body?.[c] !== undefined) data[c] = typeof req.body[c] === 'boolean' ? req.body[c] : txt(req.body[c]);
   if (col === 'def' && !data.descripcion) return res.status(400).json({ error: 'El defecto necesita una descripción.' });
+  if (col === 'val') {
+    if (data.estado === 'No aplica' && !String(data.obs || '').trim()) return res.status(400).json({ error: 'Escribí por qué el caso no aplica.' });
+    const prop = ['p_accion', 'p_variables', 'p_escenario', 'p_detalle', 'p_resultado', 'p_responsable'];
+    if (data.estado === 'Modificar' && !String(data.obs || '').trim() && !prop.some(c => String(data[c] || '').trim())) {
+      return res.status(400).json({ error: 'Cambiá algún campo del caso o explicá qué hay que modificar.' });
+    }
+    if (data.estado !== 'Modificar') for (const c of prop) delete data[c];
+  }
   const fecha = Date.now();
   // Alta de un registro nuevo (defecto o caso): si otro usuario ya tomó esa clave, se usa la siguiente libre.
   const leer = (kk) => getDb().prepare('SELECT data FROM registros WHERE col = ? AND k = ?').get(col, kk);

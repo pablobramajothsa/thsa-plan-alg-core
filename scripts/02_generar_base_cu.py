@@ -253,6 +253,16 @@ for c in sorted(cal, key=lambda c: (c["orden"], [int(x) if x.isdigit() else 0 fo
                          v24=tot_p.get(2024, 0), v25=tot_p.get(2025, 0), prio=prioridad(tot_p.get(2025, 0)),
                          usuarios=", ".join(f"{u} ({n:,})".replace(",", ".") for u, n in us_p.most_common(6)),
                          tx="; ".join(dict.fromkeys(tx_p)), tabs=", ".join(dict.fromkeys(tabs_p)), obs=" ".join(obs)))
+# Alcance: el circuito de producción (Siembras Asociadas) queda visible pero fuera del plan de pruebas por defecto;
+# las operaciones de estación de servicio (EESS) de Combustible las confirma o descarta el usuario.
+RE_EESS = re.compile(r"\bEESS\b|estaci[oó]n de servicio|playa|surtidor|despacho", re.I)
+for x in catalogo:
+    if x["negocio"] == "SS.AA.":
+        x["alcance"] = "Fuera de alcance por defecto"
+    elif x["negocio"] == "Combustible" and RE_EESS.search(" ".join([x["n1"], x["accion"], x["escenario"], x["detalle"]])):
+        x["alcance"] = "A confirmar por el usuario"
+    else:
+        x["alcance"] = "En alcance"
 print("casos de uso:", len(catalogo), "| en v0:", sum(x["v0"] for x in catalogo), "| procesos:", len(procesos))
 
 # ----------------------------------------------------------------- 5. Maestros y usos
@@ -443,6 +453,8 @@ txt = [
              "3) Otras 347 tablas exportadas de ALG: maestros (comprobantes, condiciones, monedas, medios de pago, tipos de negocio, regímenes, plantas) y uso real desde 07/2024."),
  ("Cómo se arma cada CU", "Cada proceso N1 se abre en acciones o funcionalidades. Cada acción tiene variables con los valores que existen en ALG. Los escenarios combinatorios se generan de a pares (pairwise): cada combinación de dos valores aparece al menos una vez, con muchos menos casos que el producto completo. "
              "Se agregan escenarios puntuales y negativos o de control (permisos, períodos cerrados, anulaciones, AFIP, crédito, stock)."),
+ ("Alcance", "En alcance por defecto. 'Fuera de alcance por defecto': circuito de producción de Siembras Asociadas, visible pero fuera del plan de pruebas hasta que se confirme (hay que controlar el punto de cruce con la facturación). 'A confirmar por el usuario': operaciones de estación de servicio (EESS) de Combustible."),
+ ("Qué no contempla", "Consultas y reportes armados a medida (salvo los que pidió un usuario clave), cambios de parámetros del sistema más allá de la parametrización general, la liquidación de comisiones como proceso propio y la modificación o anulación manual de asientos. Si hacen falta, se agregan como casos nuevos."),
  ("Prioridad", "Sale del volumen 2025 en la auditoría de ALG para las transacciones de la acción: Alta ≥ 5.000/año, Media ≥ 500, Baja < 500, 'Sin evidencia ALG' = no hay transacciones (validar con el usuario clave)."),
  ("Tipo H / V", "V = prueba vertical (la funcionalidad dentro del proceso). H = horizontal o integrada (ciclo de punta a punta entre procesos): ver 'ALG CORE - Script de Prueba v0.xlsx', hoja E2E."),
  ("Hojas", "Resumen · Procesos N1 · Catálogo CU · Transacciones ALG · Comprobantes ALG · Variables · Tablas ALG · Hallazgos"),
@@ -462,10 +474,10 @@ ws.column_dimensions["B"].width = 130
 ws_cat = wb.create_sheet("Catálogo CU")
 hdr = ["ID CU", "Negocio", "Nivel 0", "id N1", "Nivel 1", "Acción / Funcionalidad", "Variables", "Escenario", "Detalle del caso",
        "Resultado esperado", "Responsable del Caso", "Tipo H / V", "Clase de caso", "Prioridad", "Vol. ALG 2025 (acción)",
-       "Evidencia ALG (clase|acción|comprobante)", "Tablas ALG", "En Script v0", "Validación usuario clave", "Observaciones"]
+       "Evidencia ALG (clase|acción|comprobante)", "Tablas ALG", "En Script v0", "Validación usuario clave", "Observaciones", "Alcance"]
 rows = [[x["cu"], x["negocio"], x["n0"], x["id"], x["n1"], x["accion"], x["variables"], x["escenario"], x["detalle"], x["resultado"],
-         x["resp"], x["tipo"], x["clase"], x["prio"], x["vol"], x["ev"], x["tabs"], "Sí" if x["v0"] else "No", "Pendiente", ""] for x in catalogo]
-tabla(ws_cat, hdr, rows, [16, 14, 22, 7, 26, 30, 22, 34, 50, 55, 22, 7, 13, 11, 10, 40, 34, 8, 14, 30], input_cols=(19, 20))
+         x["resp"], x["tipo"], x["clase"], x["prio"], x["vol"], x["ev"], x["tabs"], "Sí" if x["v0"] else "No", "Pendiente", "", x["alcance"]] for x in catalogo]
+tabla(ws_cat, hdr, rows, [16, 14, 22, 7, 26, 30, 22, 34, 50, 55, 22, 7, 13, 11, 10, 40, 34, 8, 14, 30, 24], input_cols=(19, 20))
 for i in range(2, len(rows) + 2):
     ws_cat.cell(row=i, column=15).number_format = "#,##0"
 dv = DataValidation(type="list", formula1='"Pendiente,Validado,Modificar,No aplica,Agregar caso"', allow_blank=True)
