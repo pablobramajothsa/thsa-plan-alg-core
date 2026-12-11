@@ -1,6 +1,7 @@
 /* ALG CORE · Casos de uso, scripts de prueba y plan (Tomás Hnos.)
    Datos fijos: data/*.json (exportados de las planillas con scripts/04_exportar_app.py).
-   Registros (val: validación de casos, ejec: ejecución de pruebas, def: defectos, est: estados del plan).
+   Registros (val: validación de casos, ejec: ejecución de pruebas, def: defectos, est: estados del plan,
+   cun: casos de uso agregados a mano, que se suman al catálogo, a las pruebas IT y a UAT).
    La misma página funciona de tres maneras:
      - servidor propio (server/): ingreso con Microsoft o contraseña, API en api/*, roles admin / usuario;
      - artefacto de Claude con base compartida (window.claude);
@@ -31,12 +32,14 @@ const CLS = { OK: 'ok', Validado: 'ok', Cerrado: 'ok', Terminada: 'ok', Cumple: 
   Crítica: 'error', Alta: 'error', Media: 'aviso', Baja: 'neutro', 'Sin evidencia ALG': 'neutro', Abierto: 'aviso' };
 const st = (v) => `<span class="th-status th-status--${CLS[v] || 'neutro'}">${esc(v || 'Pendiente')}</span>`;
 
-const S = { modo: '', db: null, user: null, uid: '', names: {}, val: {}, ejec: {}, def: {}, est: {}, f: {}, pag: {}, sel: {}, nuevoDef: null, vista: '',
+const S = { modo: '', db: null, user: null, uid: '', names: {}, val: {}, ejec: {}, def: {}, est: {}, cun: {}, cunTxt: '{}', f: {}, pag: {}, sel: {}, nuevoDef: null, editCU: null, vista: '',
   token: '', yo: null, sso: null, plancfg: {}, plancfgTxt: '{}', borr: null, usuarios: null, ssoCfg: null, dirRes: [] };
 const esAdmin = () => S.modo === 'api' && S.yo && S.yo.rol === 'admin';
 // ¿Puede registrar en esta colección? En el servidor, los estados del plan (est) son solo de administradores.
 const puede = col => S.modo === 'api' ? !!S.yo && (col !== 'est' || esAdmin()) : !!S.db;
 const desh = col => puede(col) ? '' : ' disabled';
+// Un caso agregado a mano lo cambia quien lo cargó o un administrador (en el artefacto de Claude, cualquiera con base).
+const puedeEditarCU = c => S.modo === 'api' ? !!S.yo && (esAdmin() || c.autor === S.yo.id) : !!S.db;
 const conRegistro = () => !!S.db || S.modo === 'api';
 const main = $('#main');
 
@@ -47,23 +50,44 @@ function toast(msg, err) {
 const objs = j => j.filas.map(r => Object.fromEntries(j.campos.map((c, i) => [c, r[i]])));
 
 // ---------------------------------------------------------------- datos
-let CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, PLAN_BASE = null, BASE_IDX = {}, IT = [], CUX = {}, E2EN = {}, UCLAVES = [], LIDER_N1 = {};
+let CU_BASE = [], UAT_BASE = [], CU_ANUL = [], CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, PLAN_BASE = null, BASE_IDX = {}, IT = [], CUX = {}, E2EN = {}, UCLAVES = [], LIDER_N1 = {};
 async function cargar() {
   const nombres = ['cu', 'procesos', 'e2e', 'uat', 'datos', 'plan'];
   let listos = 0;
   const res = await Promise.all(nombres.map(n => fetch(`data/${n}.json`, S.token ? { headers: { Authorization: 'Bearer ' + S.token } } : undefined).then(r => { if (!r.ok) throw new Error(n); return r.json(); })
     .then(j => { listos++; $('#carga') && ($('#carga').textContent = `Cargando datos… ${listos} de ${nombres.length}`); return j; })));
   const [cu, pr, e2e, uat, datos, plan] = res;
-  CU = objs(cu); PROC = objs(pr); UAT = objs(uat); DATOS = datos; PLAN_BASE = plan;
+  CU_BASE = objs(cu); PROC = objs(pr); UAT_BASE = objs(uat); DATOS = datos; PLAN_BASE = plan;
   BASE_IDX = Object.fromEntries(plan.tareas.map(t => [t.id, t])); PLAN = calcPlan(plan, S.plancfg);
   E2E = e2e.filas.map(r => ({ id: r[0], ciclo: r[1], nombre: r[2], negocio: e2e.negocio_app[r[3]] || r[3], paso: r[4], idn1: r[5], n1: r[6], rol: r[7], accion: r[8], datos: r[9], resultado: r[10], control: r[11] }));
-  CU.forEach(c => { CUX[c.id] = c; });
   E2E.forEach(p => { (E2EN[p.ciclo] ||= { nombre: p.nombre, negocio: p.negocio, pasos: [] }).pasos.push(p); });
+  LIDER_N1 = Object.fromEntries(PROC.map(p => [String(p['id N1']), p['Líder']]));
+  armarCasos();
+}
+// Catálogo, pruebas IT y UAT = lo exportado de las planillas + los casos agregados a mano (registros cun).
+function casoManual(k, r) {
+  const p = PROC.find(x => String(x['id N1']) === r.idn1) || {};
+  return { id: k, negocio: p.Negocio || '', n0: p['Nivel 0'] || '', idn1: r.idn1, n1: p['Nivel 1'] || '', accion: r.accion, variables: r.variables || '', escenario: r.escenario,
+    detalle: r.detalle || '', resultado: r.resultado, responsable: r.responsable || '', clase: r.clase || 'Puntual', prioridad: r.prioridad || 'Media', vol: 0, evidencia: '', tablas: '',
+    v0: false, pv: '', precond: r.precond || '', pasos: r.pasos || '', ciclo: r.ciclo || '', regr: false, uat: r.uat || '',
+    manual: true, anulado: !!r.anulado, autor: r.autor, autor_nombre: r.autor_nombre || '', creado: r.creado };
+}
+function armarCasos() {
+  const man = Object.entries(S.cun || {}).map(([k, r]) => casoManual(k, r)).sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true }));
+  // Cada caso agregado va después de los casos de su proceso, para que aparezca junto a ellos en el catálogo y en IT.
+  const vivos = man.filter(c => !c.anulado), porN1 = {}, ult = {};
+  for (const c of vivos) (porN1[c.idn1] ||= []).push(c);
+  CU_BASE.forEach((c, i) => { ult[c.idn1] = i; });
+  CU = []; CU_BASE.forEach((c, i) => { CU.push(c); if (ult[c.idn1] === i && porN1[c.idn1]) { CU.push(...porN1[c.idn1]); delete porN1[c.idn1]; } });
+  CU.push(...Object.values(porN1).flat()); CU_ANUL = man.filter(c => c.anulado);
+  CUX = {}; for (const c of CU.concat(CU_ANUL)) CUX[c.id] = c;
+  UAT = UAT_BASE.concat(man.filter(c => !c.anulado && c.uat).map(c => ({ id: c.id, origen: 'Caso agregado', ref: c.id, negocio: c.negocio, idn1: c.idn1, n1: c.n1,
+    escenario: `${c.accion}: ${c.escenario}`, resultado: c.resultado, usuario: c.responsable, ciclo: c.uat })));
+  IT = [];
   for (const c of CU) {
     if (c.ciclo) IT.push({ key: `${c.ciclo}-${c.id}`, ciclo: c.ciclo, id: c.id, negocio: c.negocio, idn1: c.idn1, texto: `${c.accion} · ${c.escenario}`, prioridad: c.prioridad, cu: c });
     if (c.regr) IT.push({ key: `IT3R-${c.id}`, ciclo: 'IT3', regr: true, id: c.id, negocio: c.negocio, idn1: c.idn1, texto: `Regresión · ${c.accion} · ${c.escenario}`, prioridad: c.prioridad, cu: c });
   }
-  LIDER_N1 = Object.fromEntries(PROC.map(p => [String(p['id N1']), p['Líder']]));
   UCLAVES = uniq([...CU, ...PROC].flatMap(x => personas(x.responsable ?? x['Líder']))).sort((a, b) => a.localeCompare(b, 'es'));
   for (const [cid, e] of Object.entries(E2EN)) IT.push({ key: `IT2-${cid}`, ciclo: 'IT2', id: cid, negocio: e.negocio, idn1: 'E2E', texto: `Ciclo E2E: ${e.nombre} (${e.pasos.length} pasos)`, prioridad: 'Alta', e2e: cid });
 }
@@ -169,6 +193,8 @@ async function sincronizar(primera) {
   try {
     const [reg, pc] = await Promise.all([api('registros'), api('plan-config')]);
     for (const c of ['val', 'ejec', 'def', 'est']) S[c] = (reg && reg[c]) || {};
+    const tc = JSON.stringify((reg && reg.cun) || {});
+    if (tc !== S.cunTxt) { S.cunTxt = tc; S.cun = (reg && reg.cun) || {}; armarCasos(); }
     const t = JSON.stringify(pc || {});
     if (t !== S.plancfgTxt) { S.plancfgTxt = t; S.plancfg = pc || {}; PLAN = calcPlan(PLAN_BASE, S.plancfg); }
     est.textContent = 'Datos del servidor al día'; est.className = 'th-status th-status--ok';
@@ -228,12 +254,12 @@ async function conectar() {
     $('#u-role').textContent = 'Puede registrar resultados';
     est.textContent = 'Base compartida conectada'; est.className = 'th-status th-status--ok';
     const timer = setTimeout(() => { est.textContent = 'La base tarda en responder'; est.className = 'th-status th-status--aviso'; }, 10000);
-    for (const col of ['val', 'ejec', 'def', 'est']) {
+    for (const col of ['val', 'ejec', 'def', 'est', 'cun']) {
       try {
         db.collection(col).onSnapshot(snap => {
           clearTimeout(timer);
           const m = {}; for (const d of docsOf(snap)) m[d.data.k || d.id] = d.data;
-          S[col] = m; alCambiar();
+          S[col] = m; if (col === 'cun') armarCasos(); alCambiar();
         }, err => { est.textContent = 'Error de base: ' + (err && err.message || err); est.className = 'th-status th-status--error'; });
       } catch (e) { est.textContent = 'Error de base'; est.className = 'th-status th-status--error'; }
     }
@@ -242,18 +268,20 @@ async function conectar() {
 function avisoSoloConsulta() { S.soloConsulta = true; refrescarVista(true); }
 async function guardar(col, key, obj) {
   if (S.modo === 'api') {
-    try { const r = await api(`registros/${col}/${encodeURIComponent(key)}`, { method: 'PUT', body: obj }); S[col] = { ...S[col], [key]: r }; toast('Guardado'); return true; }
+    try { const r = await api(`registros/${col}/${encodeURIComponent(key)}`, { method: 'PUT', body: obj }); S[col] = { ...S[col], [r.k || key]: r }; if (col === 'cun') armarCasos(); toast('Guardado'); return r.k || key; }
     catch (e) { toast('No se pudo guardar: ' + e.message, true); return false; }
   }
   if (!S.db) { toast('Esta copia es solo de consulta: los resultados se registran en la app publicada en Claude.', true); return false; }
-  const data = { ...obj, k: key, por: S.uid || '', fecha: Date.now() };
-  S[col] = { ...S[col], [key]: data };
-  try { await S.db.collection(col).doc(sid(key)).set(data); toast('Guardado'); return true; }
+  const { _nuevo, ...resto } = obj, ahora = Date.now();
+  const data = { ...resto, k: key, por: S.uid || '', fecha: ahora, ...(col === 'cun' && _nuevo ? { autor: S.uid || '', creado: ahora } : {}) };
+  if (col === 'cun' && !_nuevo && S.cun[key]) { data.autor = S.cun[key].autor; data.creado = S.cun[key].creado; }
+  S[col] = { ...S[col], [key]: data }; if (col === 'cun') armarCasos();
+  try { await S.db.collection(col).doc(sid(key)).set(data); toast('Guardado'); return key; }
   catch (e) { toast('No se pudo guardar: ' + (e && e.message || e), true); return false; }
 }
 async function nombres() {
   if (!S.user || !S.user.profiles) return;
-  const ids = uniq(['val', 'ejec', 'def', 'est'].flatMap(c => Object.values(S[c]).map(x => x.por))).filter(id => !(id in S.names));
+  const ids = uniq(['val', 'ejec', 'def', 'est', 'cun'].flatMap(c => Object.values(S[c]).map(x => x.por))).filter(id => !(id in S.names));
   if (!ids.length) return;
   try { const ps = await S.user.profiles(ids); for (const id of ids) S.names[id] = (ps && ps[id] && ps[id].name) || ''; refrescarDetalle(); } catch (e) {}
 }
@@ -272,13 +300,14 @@ const LISTAS = {
   catalogo: {
     filtros: f => [sel('negocio', 'Negocio', uniq(CU.map(c => c.negocio)), f.negocio), selUC(f), sel('idn1', 'Proceso N1', uniq(CU.filter(c => !f.negocio || c.negocio === f.negocio).map(c => c.idn1 + ' ' + c.n1)), f.idn1),
       sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), sel('clase', 'Clase', ['Combinatorio', 'Puntual', 'Negativo / control'], f.clase),
-      sel('val', 'Validación', EST_VAL, f.val), buscar(f.q, 'ID, acción, escenario, responsable…')],
-    filas: f => CU.filter(c => (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
+      sel('val', 'Validación', EST_VAL, f.val), sel('origen', 'Origen', ['De la planilla', 'Agregados a mano', 'Anulados'], f.origen), buscar(f.q, 'ID, acción, escenario, responsable…')],
+    filas: f => (f.origen === 'Anulados' ? CU_ANUL : CU).filter(c => (!f.origen || f.origen === 'Anulados' || (f.origen === 'Agregados a mano') === !!c.manual) && (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
       && (!f.clase || c.clase === f.clase) && (!f.val || estVal(c.id) === f.val) && txt(f.q, c.id, c.accion, c.escenario, c.responsable, c.n1)),
     clave: c => c.id,
     cab: ['ID', 'N1', 'Acción / escenario', 'Prioridad', 'Validación'],
-    fila: c => `<td class="id">${esc(c.id)}</td><td>${esc(c.idn1)}</td><td class="wrap">${esc(c.accion)}<div class="muted">${esc(c.escenario)}</div></td><td>${st(c.prioridad)}</td><td>${st(estVal(c.id))}</td>`,
-    detalle: c => fichaCU(c) + formulario('val', c.id, EST_VAL, S.val[c.id], 'Guardar validación', false),
+    fila: c => `<td class="id">${esc(c.id)}${c.manual ? ' <span class="th-status th-status--info" title="Agregado a mano">Nuevo</span>' : ''}</td><td>${esc(c.idn1)}</td><td class="wrap">${esc(c.accion)}<div class="muted">${esc(c.escenario)}</div></td><td>${st(c.prioridad)}</td><td>${c.anulado ? st('Anulado') : st(estVal(c.id))}</td>`,
+    item: k => CUX[k],
+    detalle: c => fichaCU(c) + accionesCU(c) + (c.anulado ? '' : formulario('val', c.id, EST_VAL, S.val[c.id], 'Guardar validación', false)),
   },
   procesos: {
     filtros: f => [sel('negocio', 'Negocio', uniq(PROC.map(p => p.Negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), buscar(f.q, 'ID, proceso, líder…')],
@@ -290,7 +319,8 @@ const LISTAS = {
     detalle: p => `<h2 class="th-card__title">${esc(p['id N1'])} · ${esc(p['Nivel 1'])}</h2><div class="chips">${st(p.Prioridad)}<span class="th-status th-status--info">${esc(p.Negocio)}</span></div>
       ${campo('Nivel 0', p['Nivel 0'])}${campo('Líder', p['Líder'])}${campo('Acciones / funcionalidades', p['Acciones / funcionalidades'])}${campo('Usuarios ALG reales (2024-26)', p['Usuarios ALG reales (2024-26)'])}
       ${campo('Evidencia ALG', p['Evidencia ALG'])}${campo('Tablas ALG', p['Tablas ALG'])}${campo('Observaciones', p.Observaciones)}
-      <div class="acciones" style="margin-top:16px"><button class="th-btn th-btn--primario th-btn--sm" data-act="ver-cu" data-n1="${esc(p['id N1'] + ' ' + p['Nivel 1'])}" data-neg="${esc(p.Negocio)}">Ver sus casos de uso</button></div>`,
+      <div class="acciones" style="margin-top:16px"><button class="th-btn th-btn--primario th-btn--sm" data-act="ver-cu" data-n1="${esc(p['id N1'] + ' ' + p['Nivel 1'])}" data-neg="${esc(p.Negocio)}">Ver sus casos de uso</button>
+      <button class="th-btn th-btn--secundario th-btn--sm" data-act="nuevo-cu" data-idn1="${esc(p['id N1'])}"${desh('cun')}>Agregar un caso</button></div>`,
   },
   'pruebas-it': {
     filtros: f => [sel('ciclo', 'Ciclo', ['IT1', 'IT2', 'IT3'], f.ciclo), sel('negocio', 'Negocio', uniq(IT.map(r => r.negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad),
@@ -318,6 +348,7 @@ const LISTAS = {
       sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'ID, escenario, usuario clave…')],
     filas: f => UAT.filter(u => (!f.ciclo || u.ciclo === f.ciclo) && (!f.negocio || u.negocio === f.negocio) && deUC(f.uc, u.usuario) && (!f.origen || u.origen === f.origen)
       && (!f.estado || estEjec('UAT-' + u.id) === f.estado) && txt(f.q, u.id, u.ref, u.escenario, u.usuario)),
+    item: k => UAT.find(u => u.id === k),
     clave: u => u.id,
     cab: ['ID', 'Ciclo', 'Origen', 'Negocio', 'Escenario', 'Estado'],
     fila: u => `<td class="id">${esc(u.id)}</td><td>${esc(u.ciclo)}</td><td>${esc(u.origen)}</td><td>${esc(u.negocio)}</td><td class="wrap">${esc(u.escenario)}</td><td>${st(estEjec('UAT-' + u.id))}</td>`,
@@ -351,7 +382,7 @@ function txt(q, ...campos) { if (!q) return true; const s = q.toLowerCase(); ret
 const campo = (t, v) => v ? `<h3>${esc(t)}</h3><p>${esc(v)}</p>` : '';
 function fichaCU(c, conPasos) {
   return `<h2 class="th-card__title">${esc(c.id)}</h2><p class="muted">${esc(c.negocio)} · ${esc(c.idn1)} ${esc(c.n1)}</p>
-    <div class="chips">${st(c.prioridad)}<span class="th-status th-status--neutro">${esc(c.clase)}</span>${c.ciclo ? `<span class="th-status th-status--info">${esc(c.ciclo)}${c.regr ? ' + regresión' : ''}</span>` : ''}${c.v0 ? '<span class="th-status th-status--ok">En script v0</span>' : ''}</div>
+    <div class="chips">${c.anulado ? st('Anulado') : ''}${c.manual ? '<span class="th-status th-status--info">Agregado a mano</span>' : ''}${st(c.prioridad)}<span class="th-status th-status--neutro">${esc(c.clase)}</span>${c.uat ? `<span class="th-status th-status--info">${esc(c.uat)}</span>` : ''}${c.ciclo ? `<span class="th-status th-status--info">${esc(c.ciclo)}${c.regr ? ' + regresión' : ''}</span>` : ''}${c.v0 ? '<span class="th-status th-status--ok">En script v0</span>' : ''}</div>
     ${campo('Acción / funcionalidad', c.accion)}${campo('Escenario', c.escenario)}${campo('Detalle del caso', c.detalle)}
     ${conPasos ? campo('Precondiciones', c.precond) + campo('Pasos', c.pasos) : ''}${campo('Resultado esperado', c.resultado)}
     ${campo('Responsable del caso', c.responsable)}${campo('Uso en ALG 2025', c.vol ? nf.format(c.vol) + ' transacciones de la acción' : '')}${campo('Evidencia ALG', c.evidencia)}${campo('Tablas ALG', c.tablas)}`;
@@ -375,6 +406,37 @@ function formulario(col, key, estados, r, boton, ejec, ctx, conforme) {
     ${ejec && ctx ? `<button class="th-btn th-btn--secundario" data-act="nuevo-def" data-ciclo="${esc(ctx.ciclo)}" data-caso="${esc(ctx.id)}" data-neg="${esc(ctx.negocio)}" data-n1="${esc(ctx.idn1)}"${dis}>Registrar defecto</button>` : ''}</div>
     <p class="meta">${conRegistro() ? esc(quien(S[col][key])) : 'Solo consulta: para registrar resultados entrá a la app con tu usuario.'}</p></div>`;
 }
+function accionesCU(c) {
+  if (!c.manual) return '';
+  const ed = puedeEditarCU(c) ? '' : ' disabled';
+  return `<p class="meta">Cargado por ${esc(S.names[c.autor] || c.autor_nombre || 'un usuario')}${c.creado ? ', el ' + fdt(c.creado) : ''}</p>
+    <div class="acciones" style="margin-top:12px"><button class="th-btn th-btn--secundario th-btn--sm" data-act="editar-cu" data-k="${esc(c.id)}"${ed || (c.anulado ? ' disabled' : '')}>Editar caso</button>
+    <button class="th-btn th-btn--secundario th-btn--sm" data-act="anular-cu" data-k="${esc(c.id)}"${ed}>${c.anulado ? 'Restaurar caso' : 'Anular caso'}</button></div>
+    ${ed && S.modo === 'api' ? '<p class="meta">Solo quien cargó el caso o un administrador lo pueden cambiar.</p>' : ''}`;
+}
+function formCaso(d) {
+  const dis = desh('cun'), nuevo = !d.id;
+  const s1 = (c, l, ops) => `<label class="th-field"><span class="th-label">${l}</span><select class="th-select" data-c="${c}"${dis}>${ops.map(([v, t]) => `<option value="${esc(v)}"${v === (d[c] || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const i1 = (c, l, ph, extra = '') => `<label class="th-field"><span class="th-label">${l}</span><input class="th-input" data-c="${c}" value="${esc(d[c])}" placeholder="${esc(ph || '')}"${extra}${dis}></label>`;
+  const t1 = (c, l, ph) => `<label class="th-field"><span class="th-label">${l}</span><textarea class="th-textarea" data-c="${c}" placeholder="${esc(ph || '')}"${dis}>${esc(d[c])}</textarea></label>`;
+  const procs = PROC.map(p => [String(p['id N1']), `${p['id N1']} · ${p['Nivel 1']} (${p.Negocio})`]);
+  return `<h2 class="th-card__title">${nuevo ? 'Nuevo caso de uso' : 'Editar ' + esc(d.id)}</h2>
+    <p class="muted">${nuevo ? 'El número se asigna al guardar (CU-proceso-M01, M02…). Los campos con * son obligatorios.' : 'Los cambios se ven enseguida en el catálogo y en las pruebas.'}</p>
+    <div class="form" data-col="cun" data-key="${esc(d.id || '')}" style="border-top:0;margin-top:8px;padding-top:0">
+    ${s1('idn1', 'Proceso Nivel 1 *', [['', 'Elegí el proceso…'], ...procs])}
+    ${i1('accion', 'Acción / funcionalidad *', 'Ej.: Registrar factura de compra', ' list="dl-acciones"')}<datalist id="dl-acciones">${uniq(CU_BASE.filter(c => c.idn1 === d.idn1).map(c => c.accion)).map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+    ${i1('escenario', 'Escenario *', 'Qué caso puntual se prueba')}
+    ${i1('variables', 'Variables', 'Ej.: Moneda = US$; Condición IVA = Monotributista')}
+    ${t1('detalle', 'Detalle del caso', 'Por qué hace falta, qué lo diferencia de los casos que ya están')}
+    ${t1('precond', 'Precondiciones', 'Datos o configuración que tienen que existir antes')}
+    ${t1('pasos', 'Pasos', '1) …\n2) …')}
+    ${t1('resultado', 'Resultado esperado *', 'Qué tiene que pasar en el sistema')}
+    ${i1('responsable', 'Responsable del caso', 'Usuario clave', ' list="dl-uc"')}<datalist id="dl-uc">${UCLAVES.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    <div class="th-grid th-grid--2">${s1('prioridad', 'Prioridad', [['Alta', 'Alta'], ['Media', 'Media'], ['Baja', 'Baja']])}${s1('clase', 'Clase', [['Puntual', 'Puntual'], ['Combinatorio', 'Combinatorio'], ['Negativo / control', 'Negativo / control']])}
+    ${s1('ciclo', 'Prueba integral (IT)', [['', 'No entra en IT'], ['IT1', 'IT1'], ['IT2', 'IT2'], ['IT3', 'IT3']])}${s1('uat', 'Prueba de usuarios (UAT)', [['', 'No entra en UAT'], ['UAT1', 'UAT1'], ['UAT2', 'UAT2']])}</div>
+    <div class="acciones"><button class="th-btn th-btn--primario" data-act="guardar-cu"${dis}>${nuevo ? 'Agregar caso' : 'Guardar cambios'}</button><button class="th-btn th-btn--secundario" data-act="cancelar-cu">Cancelar</button></div>
+    ${puede('cun') ? '' : '<p class="meta">Para agregar casos entrá a la app con tu usuario.</p>'}</div>`;
+}
 function formDefecto(d) {
   d = d || {};
   const dis = desh('def');
@@ -393,7 +455,7 @@ function formDefecto(d) {
 function vistaLista(v) {
   const L = LISTAS[v], f = (S.f[v] ||= {});
   return `${S.soloConsulta ? avisoHtml() : ''}<section class="th-card toolbar-card"><div class="th-toolbar">${L.filtros(f).join('')}
-    <div class="th-toolbar__actions">${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${desh('def')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
+    <div class="th-toolbar__actions">${v === 'catalogo' ? `<button class="th-btn th-btn--primario" data-act="nuevo-cu"${desh('cun')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo caso</button>` : ''}${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${desh('def')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
     <div class="th-split"><div id="lst"></div><aside class="th-card det" id="det" aria-live="polite"></aside></div>`;
 }
 const roFiltros = 'ResizeObserver' in window ? new ResizeObserver(() => medirFiltros()) : null;
@@ -418,8 +480,9 @@ function refrescarDetalle(forzar) {
   const v = S.vista, L = LISTAS[v], det = $('#det'); if (!L || !det) return;
   if (!forzar && det.contains(document.activeElement) && document.activeElement !== det) return;
   if (v === 'defectos' && S.nuevoDef) { det.innerHTML = formDefecto(S.nuevoDef); return; }
+  if (v === 'catalogo' && S.editCU) { det.innerHTML = formCaso(S.editCU); return; }
   const k = S.sel[v];
-  const r = k != null && (v === 'defectos' ? S.def[k] : L.filas({}).find(x => String(L.clave(x)) === String(k)));
+  const r = k != null && (v === 'defectos' ? S.def[k] : L.item ? L.item(k) : L.filas({}).find(x => String(L.clave(x)) === String(k)));
   det.innerHTML = r ? L.detalle(r) : `<div class="th-empty"><strong>Elegí una fila</strong>El detalle y el registro aparecen acá.</div>`;
 }
 const avisoHtml = () => `<div class="th-alert th-alert--info mb" role="status"><svg class="th-icon"><use href="#i-info"/></svg>Modo consulta: esta copia no está conectada a la base compartida, así que se puede ver todo pero no registrar resultados.</div>`;
@@ -697,6 +760,13 @@ main.addEventListener('input', e => {
   (S.f[S.vista] ||= {}).q = el.value; S.pag[S.vista] = 0; dibujarLista();
 });
 main.addEventListener('change', async e => {
+  const pn = e.target.closest('.form[data-col="cun"] select[data-c="idn1"]');
+  if (pn) {
+    const fm = pn.closest('.form'), resp = fm.querySelector('[data-c="responsable"]');
+    if (!resp.value.trim() || Object.values(LIDER_N1).includes(resp.value.trim())) resp.value = LIDER_N1[pn.value] || '';
+    $('#dl-acciones').innerHTML = uniq(CU_BASE.filter(c => c.idn1 === pn.value).map(c => c.accion)).map(a => `<option value="${esc(a)}">`).join('');
+    return;
+  }
   const f = e.target.closest('select[data-f]');
   if (f) { const ff = (S.f[S.vista] ||= {}); ff[f.dataset.f] = f.value; if (f.dataset.f === 'negocio') delete ff.idn1; S.pag[S.vista] = 0; main.innerHTML = vistaLista(S.vista); refrescarDetalle(true); dibujarLista(); return; }
   const es = e.target.closest('select[data-est-k]');
@@ -718,7 +788,7 @@ main.addEventListener('submit', async e => {
   }
 });
 function elegir(tr) {
-  S.sel[S.vista] = tr.dataset.k; S.nuevoDef = null;
+  S.sel[S.vista] = tr.dataset.k; S.nuevoDef = null; S.editCU = null;
   document.querySelectorAll('#lst tr.sel').forEach(x => x.classList.remove('sel')); tr.classList.add('sel');
   refrescarDetalle(true);
   if (window.matchMedia('(max-width:1100px)').matches) $('#det').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -753,6 +823,41 @@ main.addEventListener('click', async e => {
     b.disabled = true; const ok = await guardar(fm.dataset.col, fm.dataset.key, data); b.disabled = false;
     if (ok) { dibujarLista(); refrescarDetalle(true); }
   }
+  else if (act === 'nuevo-cu') {
+    const idn1 = b.dataset.idn1 || ((S.f.catalogo || {}).idn1 || '').split(' ')[0] || '';
+    S.editCU = { idn1, responsable: LIDER_N1[idn1] || '', prioridad: 'Media', clase: 'Puntual', ciclo: 'IT1', uat: '' };
+    if (S.vista !== 'catalogo') location.hash = 'catalogo'; else { refrescarDetalle(true); $('#det').scrollIntoView({ block: 'nearest' }); }
+  }
+  else if (act === 'editar-cu') { const r = S.cun[b.dataset.k]; if (r) { S.editCU = { ...r, id: b.dataset.k }; refrescarDetalle(true); } }
+  else if (act === 'cancelar-cu') { S.editCU = null; refrescarDetalle(true); }
+  else if (act === 'anular-cu') {
+    const r = S.cun[b.dataset.k]; if (!r) return;
+    if (!r.anulado && !confirm(`¿Anular el caso ${b.dataset.k}? Deja de contar en el catálogo y en las pruebas; se puede restaurar desde Origen → Anulados.`)) return;
+    const data = {}; for (const c of ['idn1', 'accion', 'variables', 'escenario', 'detalle', 'precond', 'pasos', 'resultado', 'responsable', 'prioridad', 'clase', 'ciclo', 'uat']) data[c] = r[c] ?? '';
+    data.anulado = !r.anulado;
+    b.disabled = true; const ok = await guardar('cun', b.dataset.k, data); b.disabled = false;
+    if (ok) { dibujarLista(); refrescarDetalle(true); }
+  }
+  else if (act === 'guardar-cu') {
+    const fm = b.closest('.form'), data = {};
+    fm.querySelectorAll('[data-c]').forEach(x => { data[x.dataset.c] = x.value.trim(); });
+    const falta = !data.idn1 ? 'el proceso Nivel 1' : !data.accion ? 'la acción o funcionalidad' : !data.escenario ? 'el escenario' : !data.resultado ? 'el resultado esperado' : '';
+    if (falta) { toast(`Completá ${falta}.`, true); return; }
+    let key = fm.dataset.key;
+    if (key) data.anulado = !!(S.cun[key] && S.cun[key].anulado);
+    else {
+      const pre = `CU-${data.idn1}-M`, n = Math.max(0, ...Object.keys(S.cun).filter(k => k.startsWith(pre)).map(k => +k.slice(pre.length) || 0)) + 1;
+      key = pre + String(n).padStart(2, '0'); data._nuevo = true; data.anulado = false;
+    }
+    b.disabled = true; const ok = await guardar('cun', key, data); b.disabled = false;
+    if (ok) {
+      S.editCU = null; S.sel.catalogo = ok; const fc = S.f.catalogo = { ...(S.f.catalogo || {}), origen: '' };
+      let i = LISTAS.catalogo.filas(fc).findIndex(c => c.id === ok);
+      if (i < 0) { S.f.catalogo = {}; i = LISTAS.catalogo.filas({}).findIndex(c => c.id === ok); } // los filtros lo dejaban afuera
+      S.pag.catalogo = Math.max(0, Math.floor(i / PAG)); main.innerHTML = vistaLista('catalogo'); dibujarLista(); refrescarDetalle(true);
+      $('#lst tr.sel')?.scrollIntoView({ block: 'center' });
+    }
+  }
   else if (act === 'nuevo-def') {
     S.nuevoDef = { ciclo: b.dataset.ciclo || 'IT1', caso: b.dataset.caso || '', negocio: b.dataset.neg || PLAN.negocios[0], severidad: 'Media', estado: 'Nuevo' };
     if (S.vista !== 'defectos') location.hash = 'defectos'; else refrescarDetalle(true);
@@ -762,9 +867,9 @@ main.addEventListener('click', async e => {
     fm.querySelectorAll('[data-c]').forEach(x => { data[x.dataset.c] = x.value.trim(); });
     if (!data.descripcion) { toast('Escribí la descripción del defecto.', true); return; }
     let key = fm.dataset.key;
-    if (!key) { const n = Math.max(0, ...Object.keys(S.def).map(k => +String(k).replace(/\D/g, '') || 0)) + 1; key = 'DEF-' + String(n).padStart(4, '0'); }
+    if (!key) { const n = Math.max(0, ...Object.keys(S.def).map(k => +String(k).replace(/\D/g, '') || 0)) + 1; key = 'DEF-' + String(n).padStart(4, '0'); data._nuevo = true; }
     b.disabled = true; const ok = await guardar('def', key, data); b.disabled = false;
-    if (ok) { S.nuevoDef = null; S.sel.defectos = key; dibujarLista(); refrescarDetalle(true); }
+    if (ok) { S.nuevoDef = null; S.sel.defectos = ok; dibujarLista(); refrescarDetalle(true); }
   }
 });
 window.addEventListener('hashchange', () => refrescarVista(true));

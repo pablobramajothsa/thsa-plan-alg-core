@@ -16,19 +16,42 @@ const txt = (v, max = 4000) => String(v ?? '').slice(0, max);
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-// ── Registros: val (validación de casos), ejec (pruebas), def (defectos), est (estados del plan) ──
+// ── Registros: val (validación de casos), ejec (pruebas), def (defectos), est (estados del plan),
+//    cun (casos de uso agregados a mano: los edita quien los cargó o un administrador) ──
 const CAMPOS = {
   val: ['estado', 'obs'],
+  cun: ['idn1', 'accion', 'variables', 'escenario', 'detalle', 'precond', 'pasos', 'resultado', 'responsable', 'prioridad', 'clase', 'ciclo', 'uat', 'anulado'],
   ejec: ['estado', 'evidencia', 'defecto', 'obs', 'conforme'],
   def: ['ciclo', 'severidad', 'caso', 'negocio', 'estado', 'asignado', 'descripcion', 'pasos'],
   est: ['estado'],
 };
 const SOLO_ADMIN = new Set(['est']); // estados de tareas, Go / No-Go, migración, cutover y riesgos
+const OPC_CUN = { prioridad: ['Alta', 'Media', 'Baja'], clase: ['Combinatorio', 'Puntual', 'Negativo / control'], ciclo: ['', 'IT1', 'IT2', 'IT3'], uat: ['', 'UAT1', 'UAT2'] };
+
+// Valida un caso de uso agregado a mano. Devuelve el mensaje de error o null.
+function errorCasoNuevo(d) {
+  if (!/^[A-Za-z0-9.]{1,8}$/.test(d.idn1 || '')) return 'Elegí el proceso Nivel 1 del caso.';
+  for (const [c, n] of [['accion', 'la acción o funcionalidad'], ['escenario', 'el escenario'], ['resultado', 'el resultado esperado']]) {
+    if (!String(d[c] || '').trim()) return `Completá ${n}.`;
+  }
+  for (const [c, ops] of Object.entries(OPC_CUN)) if (d[c] !== undefined && !ops.includes(d[c])) return `El valor de "${c}" no es válido.`;
+  return null;
+}
+// Siguiente clave libre con el mismo prefijo (DEF-0007 → DEF-0008, CU-2.01-M01 → CU-2.01-M02).
+function claveLibre(col, k) {
+  const m = /^(.*?)(\d+)$/.exec(k); if (!m) return null;
+  const existe = getDb().prepare('SELECT 1 FROM registros WHERE col = ? AND k = ?');
+  for (let n = Number(m[2]) + 1; n < Number(m[2]) + 1000; n++) {
+    const cand = m[1] + String(n).padStart(m[2].length, '0');
+    if (!existe.get(col, cand)) return cand;
+  }
+  return null;
+}
 
 router.get('/registros', (req, res) => {
   const filas = getDb().prepare(`SELECT r.col, r.k, r.data, r.fecha, r.usuario_id, u.nombre, u.email
                                  FROM registros r LEFT JOIN usuarios u ON u.id = r.usuario_id`).all();
-  const out = { val: {}, ejec: {}, def: {}, est: {} };
+  const out = { val: {}, ejec: {}, def: {}, est: {}, cun: {} };
   for (const f of filas) {
     if (!out[f.col]) continue;
     let d = {};
@@ -40,13 +63,35 @@ router.get('/registros', (req, res) => {
 
 router.put('/registros/:col/:k', (req, res) => {
   const { col } = req.params;
-  const k = txt(req.params.k, 120);
+  let k = txt(req.params.k, 120);
   if (!CAMPOS[col] || !k) return res.status(400).json({ error: 'Registro inválido.' });
   if (SOLO_ADMIN.has(col) && req.user.rol !== 'admin') return res.status(403).json({ error: 'Solo los administradores cambian estados del plan.' });
   const data = {};
   for (const c of CAMPOS[col]) if (req.body?.[c] !== undefined) data[c] = typeof req.body[c] === 'boolean' ? req.body[c] : txt(req.body[c]);
   if (col === 'def' && !data.descripcion) return res.status(400).json({ error: 'El defecto necesita una descripción.' });
   const fecha = Date.now();
+  // Alta de un registro nuevo (defecto o caso): si otro usuario ya tomó esa clave, se usa la siguiente libre.
+  const leer = (kk) => getDb().prepare('SELECT data FROM registros WHERE col = ? AND k = ?').get(col, kk);
+  let previo = leer(k);
+  if (req.body?._nuevo && previo) {
+    k = claveLibre(col, k);
+    if (!k) return res.status(409).json({ error: 'No se pudo asignar un número nuevo. Probá de nuevo.' });
+    previo = null;
+  }
+  if (col === 'cun') {
+    if (!/^CU-[A-Za-z0-9.]{1,8}-M\d{2,4}$/.test(k)) return res.status(400).json({ error: 'El ID del caso no es válido.' });
+    if (typeof data.anulado !== 'boolean') data.anulado = data.anulado === 'true';
+    const err = errorCasoNuevo(data);
+    if (err) return res.status(400).json({ error: err });
+    let ant = {};
+    try { ant = previo ? JSON.parse(previo.data) : {}; } catch { ant = {}; }
+    if (previo && req.user.rol !== 'admin' && ant.autor !== req.user.id) {
+      return res.status(403).json({ error: 'Solo quien cargó el caso o un administrador lo pueden cambiar.' });
+    }
+    data.autor = previo ? ant.autor : req.user.id;
+    data.autor_nombre = previo ? ant.autor_nombre : (req.user.nombre || req.user.email);
+    data.creado = previo ? ant.creado : fecha;
+  }
   getDb().prepare(`INSERT INTO registros (col, k, data, usuario_id, fecha) VALUES (?, ?, ?, ?, ?)
                    ON CONFLICT(col, k) DO UPDATE SET data = excluded.data, usuario_id = excluded.usuario_id, fecha = excluded.fecha`)
     .run(col, k, JSON.stringify(data), req.user.id, fecha);

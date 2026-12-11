@@ -74,7 +74,7 @@ Otras variables: `PORT` (3000), `NODE_ENV`, `JWT_SECRET`, `ADMIN_EMAILS`, `DATA_
 | `POST /api/auth/login` | público | Ingreso con correo y contraseña (10 intentos fallidos cada 15 min por IP) |
 | `GET /api/auth/yo` | sesión | Usuario actual |
 | `GET /api/auth/entra/estado`, `/inicio`, `/callback`, `/cliente` | público | Flujo de Microsoft (estándar SSO THSA) |
-| `GET /api/registros` · `PUT /api/registros/:col/:k` | sesión (`est` solo admin) | Validaciones, pruebas, defectos y estados |
+| `GET /api/registros` · `PUT /api/registros/:col/:k` | sesión (`est` solo admin; `cun` solo quien lo cargó o admin) | Validaciones, pruebas, defectos, estados y casos de uso agregados a mano (`cun`, ID `CU-<proceso>-M01`; con `_nuevo` toma la siguiente clave libre) |
 | `GET /api/plan-config` · `PUT` | sesión · admin | Ajustes del plan sobre la planilla |
 | `GET/POST /api/usuarios` · `PUT /api/usuarios/:id` | admin | Usuarios |
 | `GET/PUT /api/admin/entra-config` · `POST …/probar` | admin | Configuración de Microsoft |
