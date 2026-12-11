@@ -89,7 +89,7 @@ function armarCasos() {
     if (c.regr) IT.push({ key: `IT3R-${c.id}`, ciclo: 'IT3', regr: true, id: c.id, negocio: c.negocio, idn1: c.idn1, texto: `Regresión · ${c.accion} · ${c.escenario}`, prioridad: c.prioridad, cu: c });
   }
   UCLAVES = uniq([...CU, ...PROC].flatMap(x => personas(x.responsable ?? x['Líder']))).sort((a, b) => a.localeCompare(b, 'es'));
-  for (const [cid, e] of Object.entries(E2EN)) IT.push({ key: `IT2-${cid}`, ciclo: 'IT2', id: cid, negocio: e.negocio, idn1: 'E2E', texto: `Ciclo E2E: ${e.nombre} (${e.pasos.length} pasos)`, prioridad: 'Alta', e2e: cid });
+  for (const [cid, e] of Object.entries(E2EN)) IT.push({ key: `IT2-${cid}`, ciclo: e.negocio === 'SS.AA.' ? 'Fuera de alcance' : 'IT2', id: cid, negocio: e.negocio, idn1: 'E2E', texto: `Ciclo E2E: ${e.nombre} (${e.pasos.length} pasos)`, prioridad: 'Alta', e2e: cid });
 }
 
 // ---------------------------------------------------------------- plan: mismas reglas que la hoja Plan de Trabajo
@@ -300,8 +300,8 @@ const LISTAS = {
   catalogo: {
     filtros: f => [sel('negocio', 'Negocio', uniq(CU.map(c => c.negocio)), f.negocio), selUC(f), sel('idn1', 'Proceso N1', uniq(CU.filter(c => !f.negocio || c.negocio === f.negocio).map(c => c.idn1 + ' ' + c.n1)), f.idn1),
       sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), sel('clase', 'Clase', ['Combinatorio', 'Puntual', 'Negativo / control'], f.clase),
-      sel('val', 'Validación', EST_VAL, f.val), sel('alcance', 'Alcance', ['En alcance', 'A confirmar por el usuario', 'Fuera de alcance por defecto'], f.alcance), sel('origen', 'Origen', ['De la planilla', 'Agregados a mano', 'Anulados'], f.origen), buscar(f.q, 'ID, acción, escenario, responsable…')],
-    filas: f => (f.origen === 'Anulados' ? CU_ANUL : CU).filter(c => (!f.origen || f.origen === 'Anulados' || (f.origen === 'Agregados a mano') === !!c.manual) && (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
+      sel('val', 'Validación', EST_VAL, f.val), sel('alcance', 'Alcance', ['En alcance', 'A confirmar por el usuario', 'Fuera de alcance por defecto'], f.alcance), sel('origen', 'Origen', ['De la planilla', 'Sentencias SQL de ALG', 'Agregados a mano', 'Anulados'], f.origen), buscar(f.q, 'ID, acción, escenario, responsable…')],
+    filas: f => (f.origen === 'Anulados' ? CU_ANUL : CU).filter(c => (!f.origen || f.origen === 'Anulados' || (f.origen === 'Sentencias SQL de ALG' ? !!c.sql : (f.origen === 'Agregados a mano') === !!c.manual)) && (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
       && (!f.clase || c.clase === f.clase) && (!f.val || estVal(c.id) === f.val) && (!f.alcance || (c.alcance || 'En alcance') === f.alcance) && txt(f.q, c.id, c.accion, c.escenario, c.responsable, c.n1)),
     clave: c => c.id,
     cab: ['ID', 'N1', 'Acción / escenario', 'Prioridad', 'Validación'],
@@ -385,6 +385,7 @@ function fichaCU(c, conPasos) {
     <div class="chips">${c.anulado ? st('Anulado') : ''}${c.manual ? '<span class="th-status th-status--info">Agregado a mano</span>' : ''}${c.alcance && c.alcance !== 'En alcance' ? st(c.alcance) : ''}${st(c.prioridad)}<span class="th-status th-status--neutro">${esc(c.clase)}</span>${c.uat ? `<span class="th-status th-status--info">${esc(c.uat)}</span>` : ''}${c.ciclo ? `<span class="th-status th-status--info">${esc(c.ciclo)}${c.regr ? ' + regresión' : ''}</span>` : ''}${c.v0 ? '<span class="th-status th-status--ok">En script v0</span>' : ''}</div>
     ${campo('Acción / funcionalidad', c.accion)}${campo('Escenario', c.escenario)}${campo('Detalle del caso', c.detalle)}
     ${conPasos ? campo('Precondiciones', c.precond) + campo('Pasos', c.pasos) : ''}${campo('Resultado esperado', c.resultado)}
+    ${c.sql ? `<h3>Sentencia SQL en ALG</h3><pre class="sql">${esc(c.sql)}</pre>` : ''}
     ${campo('Responsable del caso', c.responsable)}${campo('Uso en ALG 2025', c.vol ? nf.format(c.vol) + ' transacciones de la acción' : '')}${campo('Evidencia ALG', c.evidencia)}${campo('Tablas ALG', c.tablas)}`;
 }
 function fichaE2E(cid) {
@@ -472,7 +473,8 @@ function formDefecto(d) {
 
 const notaAlcance = () => `<details class="th-card alcance mb"><summary><b>Qué contempla este catálogo y qué no</b> <span class="muted">· tocá para ver</span></summary>
   <p>Los casos salen de lo que se registra hoy en ALG (auditoría de transacciones 2024-2025), de los procesos del calendario y de lo que pidieron los usuarios clave en sus planillas (casos CU-…-UC-…).</p>
-  <p><b>No están contemplados por defecto:</b> consultas y reportes armados a medida (las "queries" de cada usuario), salvo los que pidió algún usuario clave; cambios de parámetros del sistema más allá de la parametrización general; la liquidación de comisiones como proceso propio (solo figura como deducción en contratos y facturas); la modificación o anulación manual de asientos.</p>
+  <p><b>Sentencias SQL de ALG:</b> las consultas y correcciones a medida que hoy se ejecutan en ALG están como casos CU-…-SQL-… en su proceso (filtro Origen), con el texto de la sentencia y su historial en la auditoría.</p>
+  <p><b>No están contemplados por defecto:</b> otras consultas y reportes armados a medida (fuera de ALG), salvo los que pidió algún usuario clave; cambios de parámetros del sistema más allá de la parametrización general; la liquidación de comisiones como proceso propio (solo figura como deducción en contratos y facturas); la modificación o anulación manual de asientos.</p>
   <p><b>Fuera de alcance por defecto:</b> el circuito de producción de Siembras Asociadas (queda visible, pero fuera del plan de pruebas hasta que se confirme). <b>A confirmar por el usuario:</b> las operaciones de estación de servicio (EESS) de Combustible.</p>
   <p>Si tu operación necesita algo que no está, agregalo con <b>Nuevo caso</b>. Si un caso no corresponde, marcalo <b>No aplica</b> con el motivo: lo que se aprueba acá es lo que se prueba después.</p></details>`;
 function vistaLista(v) {

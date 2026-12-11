@@ -742,7 +742,7 @@ for p in E2E:
                       ", ".join(RESP_NEG[neg].keys()) if neg in RESP_NEG else "", "UAT1"])
 por_accion = defaultdict(list)
 for c in CU:
-    if c["Prioridad"] in ("Alta", "Media") and c["Negocio"] != "Transversal" and "-UC-" not in c["ID CU"]:
+    if c["Prioridad"] in ("Alta", "Media") and c["Negocio"] != "Transversal" and "-UC-" not in c["ID CU"] and "-SQL-" not in c["ID CU"]:
         por_accion[(c["id N1"], c["Acción / Funcionalidad"])].append(c)
 for (idn, acc), lst in por_accion.items():
     comb = [c for c in lst if c["Clase de caso"] in ("Combinatorio", "Puntual")]
@@ -766,6 +766,12 @@ for c in CU:
     if "-UC-" in c["ID CU"]:
         k += 1
         casos_uat.append([f"UAT-{k:04d}", "Pedido de usuario clave", c["ID CU"], c["Negocio"], str(c["id N1"]), c["Nivel 1"],
+                          f'{c["Acción / Funcionalidad"]}: {c["Escenario"]}', c["Resultado esperado"], c["Responsable del Caso"], "UAT1"])
+# Las sentencias SQL que son consultas las valida el usuario clave del proceso en UAT1 (las correcciones y parámetros quedan en IT).
+for c in CU:
+    if "-SQL-" in c["ID CU"] and str(c["Escenario"]).endswith("(Consulta)"):
+        k += 1
+        casos_uat.append([f"UAT-{k:04d}", "Sentencia SQL de ALG", c["ID CU"], c["Negocio"], str(c["id N1"]), c["Nivel 1"],
                           f'{c["Acción / Funcionalidad"]}: {c["Escenario"]}', c["Resultado esperado"], c["Responsable del Caso"], "UAT1"])
 # Siembras Asociadas: las filas quedan (no se corre la numeración) pero fuera del plan por defecto.
 FUERA = {c["ID CU"] for c in CU if str(c.get("Alcance") or "").startswith("Fuera")}

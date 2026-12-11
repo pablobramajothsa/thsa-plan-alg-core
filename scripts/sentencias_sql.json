@@ -1,0 +1,3119 @@
+{
+ "fuente": "SENTENCIAS_SQL_11-12-2026-1131.xlsx",
+ "sin_sentencia_en_alg": [
+  "YO"
+ ],
+ "sentencias": [
+  {
+   "codigo": "AJPRE",
+   "titulo": "CAMBIAR A AJPRE",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "ANDRES TROMBETTA",
+    "LEONARDO GARDELLA",
+    "NICOLAS MAGNONI"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2021-11-04",
+    "quien": [
+     "GONZALO BORNES",
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TABLAS SET TAB_VALOR = 'AJPRE' WHERE TAB_CLAVE2 = 'Liquidacion de Fletes' AND TAB_CLAVE3 = 'Comprobante de Registracion de Facturas de Flete';"
+  },
+  {
+   "codigo": "ALERT",
+   "titulo": "CONSULTA DE ALERTAS",
+   "n1": "19.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ESTEFANIA ELESCANO",
+    "FERNANDO TIANO",
+    "MAURICIO CANEPA",
+    "YAMILS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2023-01-31",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "SELECT \nCODIGO,NOMBRE,ALERTA,VENCIMIENTO \nFROM\n(SELECT ENT_CODIGO CODIGO, ENT_NOMBRE NOMBRE,\nENT_NOTAS ALERTA, \nTO_DATE('01/01/9999', 'DD/MM/YYYY') AS VENCIMIENTO\nFROM ENTIDADES\nWHERE  \nENT_TIPO_ENTIDAD = 3\nAND ENT_NOTAS IS NOT NULL\nAND ENT_NOTAS LIKE '%Alerta%'\nUNION ALL \nSELECT ENT_CODIGO CODIGO, \nENT_NOMBRE NOMBRE,\n'DOCUMENTO VENCIDO : '|| TDC_DESCRIPCION AS ALERTA,\n END_VENCIMIENTO AS VENCIMIENTO\nFROM ENTIDADES, ENTIDADES_DOCUMENTOS, TIPO_DOCUMENTACION\nWHERE  \nENT_TIPO_ENTIDAD = END_TIPO_ENTIDAD\nAND  ENT_CODIGO=END_ENTIDAD\nAND END_CODIGO_DOCUMENTO=TDC_CODIGO\nAND ENT_TIPO_ENTIDAD = 3\nAND END_VENCIMIENTO < SYSDATE + 6) DATOS\nORDER BY CODIGO, NOMBRE;"
+  },
+  {
+   "codigo": "ALG",
+   "titulo": "ALG",
+   "n1": "5.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CONTRATOS",
+    "CONTRATOS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "ALGORITMO"
+   ],
+   "aud": null,
+   "sql": "SELECT CCO.CCO_TIPO_CONTRATO,\n         CCO.CCO_NUMERO_CONTRATO,\n         CCO.CCO_ORDEN,\n         CCO.CCO_TIPO_COMP_INTERNO,\n         CCO.CCO_SUCURSAL_COMP_INTERNO,\n         CCO.CCO_NUMERO_COMP_INTERNO,\n         CCO.CCO_TALONARIO,\n         CCO.CCO_COMPROBANTE_FISCAL,\n         CNT.CNT_NUMERO,\n         CNT.CNT_FECHA,\n         CNT.CNT_COMPRADOR,\n         CNT.CNT_VENDEDOR,\n         CNT.CNT_CORREDOR,\n         CNT.CNT_ESPECIE,\n         CNT.CNT_COSECHA,\n         CNT.CNT_CONTRATO_COMPRADOR,\n         CNT.CNT_CONTRATO_VENDEDOR\n    FROM SYSADMIN.COMPROBANTES_CONTRATOS CCO\n    LEFT JOIN SYSADMIN.CONTRATOS CNT\n      ON CNT.CNT_TIPO_CONTRATO = CCO.CCO_TIPO_CONTRATO\n     AND CNT.CNT_NUMERO        = CCO.CCO_NUMERO_CONTRATO\n   WHERE CCO.CCO_TIPO_CONTRATO       = 'V'\n     AND CCO.CCO_TIPO_COMP_INTERNO   = 'FC'\n     AND CCO.CCO_SUCURSAL_COMP_INTERNO = 3310\n     AND CCO.CCO_NUMERO_COMP_INTERNO   = 8868398;"
+  },
+  {
+   "codigo": "CDESC",
+   "titulo": "CERRAR PARAMETRO DESCARGA",
+   "n1": "2.08",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "DELFINA VEGAS",
+    "JUAN BERAZA",
+    "MANUELA SENTIN",
+    "MARCELA ARCE",
+    "MAURICIO CANEPA",
+    "TOMAS GONZALEZ"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2025-04-10",
+    "quien": [
+     "MAURICIO CANEPA",
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_NUMERACION = 'A' \nWHERE TAL_CODIGO = 21020;"
+  },
+  {
+   "codigo": "CFERR",
+   "titulo": "CIERRA DESCARGA FERRO",
+   "n1": "2.08",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "CAROLINA CATALDINI",
+    "DELFINA VEGAS",
+    "JUAN BERAZA",
+    "MARCELA ARCE",
+    "MAURICIO CANEPA",
+    "TOMAS GONZALEZ"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2023-05-12",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_NUMERACION = 'A' \nWHERE TAL_CODIGO = 22020;"
+  },
+  {
+   "codigo": "CFLET",
+   "titulo": "CERRAR VALIDACION FLETES",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 7,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "ANDRES TROMBETTA",
+    "DIEGO UBIRIA",
+    "GONZALO BORNES",
+    "MATIAS SERRA",
+    "MAURICIO CANEPA",
+    "PABLO BRAMAJO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2023-02-03",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'Sí'\nWHERE TAB_CLAVE1 = 'Cereales'\nand TAB_CLAVE2 = 'Liquidacion de Fletes'\nand TAB_CLAVE3 = 'Valida importe Factura de Flete';"
+  },
+  {
+   "codigo": "CTGTH",
+   "titulo": "CPE TOMAS EMITIDAS SIN TARA",
+   "n1": "4.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "CAMPOS",
+    "EGRESOS_PLANTAS",
+    "INGRESOS_PLANTAS",
+    "PLANTAS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CFERRERO",
+    "MAURO BERARDO",
+    "NICOLAS LOPEZ"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 14,
+    "baja": 0,
+    "ult": "2025-06-18",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "SELECT    \n    ip.IPL_NOMBRE_PRODUCTOR AS PRODUCTOR,\n    ip.IPL_ESPECIE AS ESPECIE,\n    ip.IPL_COSECHA AS COSECHA,\n    ip.IPL_CAMPO AS CAMPO,\n    c.CAM_DESCRIPCION AS DESCRIPCION_CAMPO,\n    ip.IPL_FECHA_HORA AS FECHA,\n    ip.IPL_NUMERO_COMP_EXTERNO AS CTG,\n    ip.IPL_NOMBRE_CAMIONERO AS NOMBRE_CHOFER, \n    ip.IPL_PATENTE_CAMION AS PATENTE_CAMION,\n    ip.IPL_PATENTE_ACOPLADO AS PATENTE_ACOPLADO,\n    p.PLA_DESCRIPCION AS DESCRIPCION_PLANTA,\n    ip.IPL_TARA AS TARA_MOVIMIENTO, \n    IP.IPL_NOMBRE_EMPRESA_TRANSPORTE AS EMPRESA_TRANSPORTE, \n    NULL AS TIPO_EGRESO \nFROM\n    ingresos_plantas ip\nLEFT JOIN\n    campos c ON ip.IPL_CAMPO = c.CAM_CAMPO\nLEFT JOIN\n    plantas p ON ip.IPL_PLANTA = p.PLA_PLANTA\nWHERE\n    ip.IPL_COSECHA > '2324'\n    AND ip.IPL_PRODUCTOR = ' 100000'\n    AND ip.IPL_TARA IS NULL\n    AND ip.IPL_TIPO_INGRESO = 'E'\n    AND ip.IPL_FECHA_HORA_TARA >= SYSDATE - 25\n\nUNION ALL\n\nSELECT\n    ep.EPL_NOMBRE_PRODUCTOR AS PRODUCTOR,\n    ep.EPL_ESPECIE AS ESPECIE,\n    ep.EPL_COSECHA AS COSECHA,\n    ep.EPL_CAMPO AS CAMPO,\n    c.CAM_DESCRIPCION AS DESCRIPCION_CAMPO,\n    ep.EPL_FECHA_HORA_TARA AS FECHA,\n    ep.EPL_NUMERO_COMP_EXTERNO AS CTG,\n    ep.EPL_NOMBRE_TRANSPORTISTA AS NOMBRE_CHOFER,\n    ep.EPL_PATENTE_CAMION AS PATENTE_CAMION,\n    ep.EPL_PATENTE_ACOPLADO AS PATENTE_ACOPLADO,\n    p.PLA_DESCRIPCION AS DESCRIPCION_PLANTA,\n    ep.EPL_TARA AS TARA_MOVIMIENTO, \n    ep.EPL_NOMBRE_EMPRESA_TRANSPORTE AS EMPRESA_TRANSPORTE, \n    ep.EPL_TIPO_EGRESO AS TIPO_EGRESO \nFROM\n    egresos_pla\n… (sigue: 1.816 caracteres en total)"
+  },
+  {
+   "codigo": "DESCA",
+   "titulo": "CP DESCARGAS",
+   "n1": "2.08",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [],
+   "usuarios": 9,
+   "usuarios_lista": [
+    "DELFINA VEGAS",
+    "FCABALCAGARAY",
+    "JUAN BERAZA",
+    "LOANA ARRIETA",
+    "MANUELA SENTIN",
+    "MARCELA ARCE",
+    "MAURICIO CANEPA",
+    "MILAGROS VELAZCO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 10,
+    "baja": 0,
+    "ult": "2025-06-26",
+    "quien": [
+     "MAURICIO CANEPA",
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_NUMERACION = 'M' \nWHERE TAL_CODIGO = 21020;"
+  },
+  {
+   "codigo": "DFERR",
+   "titulo": "DESCARGA FERRO",
+   "n1": "2.08",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "CAROLINA CATALDINI",
+    "DELFINA VEGAS",
+    "JUAN BERAZA",
+    "MARCELA ARCE",
+    "MAURICIO CANEPA",
+    "TOMAS GONZALEZ"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2023-05-12",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_NUMERACION = 'M' \nWHERE TAL_CODIGO = 22020;"
+  },
+  {
+   "codigo": "FEC_O",
+   "titulo": "FECHA ORIGEN",
+   "n1": "6.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_COMP_CV_ARTICULOS"
+   ],
+   "parametros": [],
+   "usuarios": "Todos salvo los excluidos",
+   "usuarios_lista": [
+    "ADRIAN FREGOSSI",
+    "AGUSTIN ARO",
+    "AGUSTIN DE VEGA",
+    "AGUSTIN MACHADO",
+    "AGUSTIN MORONTA",
+    "AGUSTIN ROJAS",
+    "AGUSTIN VERCELLINO",
+    "AGUSTINA MALDONADO"
+   ],
+   "aud": null,
+   "sql": "SELECT HCA_CODIGO, HCA_SUCURSAL, HCA_NUMERO, HCA_FECHA, HCA_RENGLON,\n       HCA_COMP_ORIGEN, HCA_SUC_ORIGEN, HCA_NRO_ORIGEN, HCA_FECHA_ORIGEN\nFROM   HISTORICO_COMP_CV_ARTICULOS\nWHERE  HCA_COMPRA_VENTA = 'C'\n  AND  HCA_CODIGO = 'FAC'\n  AND  HCA_SUCURSAL = 1\n  AND  HCA_NUMERO   = 370372\nORDER  BY HCA_RENGLON;"
+  },
+  {
+   "codigo": "F_PRO",
+   "titulo": "FLETE PROPIO",
+   "n1": "3.03",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "DETALLE_VIAJES",
+    "TALONARIOS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "MATIAS SERRA",
+    "MAURICIO CANEPA",
+    "PABLO BRAMAJO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 8,
+    "baja": 0,
+    "ult": "2025-04-21",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "update SYSADMIN.DETALLE_VIAJES dvi\nset dvi.DVI_NUMERO_COMP_TRANSP = (select distinct TAL.TAL_ULTIMO_NUMERO + 1 as ultimo from SYSADMIN.TALONARIOS tal where TAL.TAL_CODIGO = 8197),\nDVI_CODIGO_COMP_TRANSP = 'PL',\nDVI_SUCURSAL_COMP_TRANSP = 1,\nDVI_FECHA_COMP_TRANSP = trunc(sysdate)\nwhere DVI.DVI_NUMERO_COMP_TRANSP is null and DVI.DVI_CODIGO_TARIFA_FLETE = 34\n--and DVI.DVI_ESPECIE <> 'CEBA'\nand DVI.DVI_FECHA <= to_date('31/03/2025','DD/MM/YYYY') ;\ncommit;\n\nupdate   SYSADMIN.TALONARIOS tal1\nset TAL1.TAL_ULTIMO_NUMERO =  (select distinct TAL2.TAL_ULTIMO_NUMERO + 1 as ultimo from SYSADMIN.TALONARIOS tal2 where TAL2.TAL_CODIGO = 8197)\nwhere TAL1.TAL_CODIGO = 8197;\ncommit;"
+  },
+  {
+   "codigo": "INSF",
+   "titulo": "INSUMOS NO FACTURADOS",
+   "n1": "9.03",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "DETALLE_VIAJES"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "FERNANDO TIANO",
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2022-08-26",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "select * from detalle_viajes where dvi_fecha >= to_date('01/01/2021','DD/MM/YYYY')\nand DVI_ESPECIE in ('ZFMS', 'ZFBS', 'ZFLS')\nand DVI_CODIGO_COMPROBANTE = 'RM';"
+  },
+  {
+   "codigo": "LCUPO",
+   "titulo": "LISTADO CUPOS",
+   "n1": "2.07",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "VW_ALG_LISTA_CUPOS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "MARCELA ARCE",
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2023-03-08",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "select * from vw_alg_lista_cupos;"
+  },
+  {
+   "codigo": "MCANE",
+   "titulo": "MAURICIO CANEPA",
+   "n1": "9.03",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_COMP_CV_ARTICULOS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2022-05-02",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "SELECT comp.*, hcv.*, hcv2.* FROM \n(SELECT hcca.*, hcca2.HCA_PRECIO_UNITARIO AS precio_original  \nFROM SYSADMIN.HISTORICO_COMP_CV_ARTICULOS hcca, SYSADMIN.HISTORICO_COMP_CV_ARTICULOS hcca2, \nsysadmin.historico_comp_cv hcv\nWHERE hcca.HCA_CODIGO IN ('REMX2', 'REM', 'PEI2', 'ANUPEI', 'FIRES') AND hcca.HCA_COMPRA_VENTA  ='V' \nAND hcca.HCA_ROOT_COMPRA_VENTA  = 'V'\nAND hcca2.HCA_CODIGO  = hcca.HCA_ROOT_CODIGO   \nAND hcca2.HCA_SUCURSAL = hcca.HCA_ROOT_SUCURSAL \nAND hcca2.HCA_NUMERO = hcca.HCA_ROOT_NUMERO \nAND hcca2.HCA_FECHA = hcca.HCA_ROOT_FECHA \nAND hcca2.HCA_RENGLON = hcca2.HCA_ROOT_RENGLON) COMP, sysadmin.historico_comp_cv hcv, sysadmin.historico_comp_cv hcv2\nWHERE comp.precio_original <> hca_precio_unitario\nAND hcv.HCV_CODIGO_COMP_CV  = comp.HCA_CODIGO\nAND hcv.HCV_SUCURSAL = comp.HCA_SUCURSAL\nAND hcv.HCV_NUMERO = comp.HCA_SUCURSAL\nAND hcv.HCV_FECHA = comp.hca_fecha\nAND hcv2.HCV_CODIGO_COMP_CV  = comp.HCA_ROOT_CODIGO\nAND hcv2.HCV_SUCURSAL = comp.HCA_ROOT_SUCURSAL\nAND hcv2.HCV_NUMERO = comp.HCA_ROOT_NUMERO\nAND hcv2.HCV_FECHA = comp.HCA_ROOT_FECHA\nAND comp.hca_fecha >= to_date('01/01/2015', 'DD/MM/YYYY');"
+  },
+  {
+   "codigo": "NFLET",
+   "titulo": "VALIDAR FLETE IMPORTE NO",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "ANDRES TROMBETTA",
+    "DIEGO UBIRIA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2023-01-25",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'Sí'\nWHERE TAB_CLAVE1 = 'Cereales'\nand TAB_CLAVE2 = 'Liquidacion de Fletes'\nand TAB_CLAVE3 = 'Valida Refacturacion de Viaje';"
+  },
+  {
+   "codigo": "P_CO1",
+   "titulo": "REASIGNACION DE CUENTAS DE UN COMERCIAL A OTRO TOTAL",
+   "n1": "19.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [
+    "CAMBIAR POR",
+    "ACTUAL"
+   ],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "MAURICIO CANEPA"
+   ],
+   "aud": null,
+   "sql": "UPDATE entidades e\nSET e.ent_codigo_vendedor = LPAD({ENT_CODIGO;CAMBIAR POR}, 7, ' ')\nWHERE \nE.ENT_CODIGO_VENDEDOR={ENT_CODIGO_VENDEDOR;ACTUAL}\nAND E.ENT_TIPO_ENTIDAD=3;"
+  },
+  {
+   "codigo": "P_CO2",
+   "titulo": "REASIGNACION DE CUENTAS DE UN COMERCIAL A OTRO INDIVIDUAL",
+   "n1": "19.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [
+    "Nuevo Vendedor",
+    "Productor"
+   ],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "DANIELA HERAS",
+    "MAURICIO CANEPA"
+   ],
+   "aud": null,
+   "sql": "UPDATE entidades e\nSET e.ent_codigo_vendedor = LPAD({ENT_CODIGO_VENDEDOR;Nuevo Vendedor}, 7, ' ')\nWHERE \nE.ENT_CODIGO=LPAD({ENT_CODIGO;Productor}, 7, ' ')\nAND E.ENT_TIPO_ENTIDAD=3;"
+  },
+  {
+   "codigo": "PREFL",
+   "titulo": "CAMBIAR A PREFLE",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "ANDRES TROMBETTA",
+    "LEONARDO GARDELLA",
+    "NICOLAS MAGNONI"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-11-04",
+    "quien": [
+     "GONZALO BORNES",
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TABLAS SET TAB_VALOR = 'PREFLE' WHERE TAB_CLAVE2 = 'Liquidacion de Fletes' AND TAB_CLAVE3 = 'Comprobante de Registracion de Facturas de Flete';"
+  },
+  {
+   "codigo": "SISA",
+   "titulo": "REPORTE DE SISA",
+   "n1": "20.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "PADRON_SISA",
+    "PRODUCTORES"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "FACUNDO FLORES",
+    "GRACIELA CHAPMAN",
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2023-08-10",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "select distinct sisa.* from  PRODUCTORES, CATEGORIAS_FUNCIONES,\n(SELECT ENTIDADES.ENT_TIPO_ENTIDAD,\n         ENTIDADES.ENT_CODIGO,\n         ENTIDADES.ENT_NOMBRE,\n         PADRON_SISA.ESTADO_CUIT,\n         PADRON_SISA.CODIGO_CATEGORIA,\n         PADRON_SISA.CATEGORIA,\n         PADRON_SISA.SITUACION_CATEGORIA,\n         PADRON_SISA.FECHA_VIGENCIA_CATEGORIA,\n         ENTIDADES.ENT_CODIGO_VENDEDOR,\n         VENDEDORES.ENT_NOMBRE as VENDEDOR\n    FROM PADRON_SISA, ENTIDADES, ENTIDADES VENDEDORES\n   WHERE     PADRON_SISA.TIPO_ENTIDAD = ENTIDADES.ENT_TIPO_ENTIDAD\n         AND PADRON_SISA.CODIGO_ENTIDAD = ENTIDADES.ENT_CODIGO\n         AND PADRON_SISA.TIPO_ENTIDAD = 3\n         AND PADRON_SISA.FECHA_CAMBIO =trunc(sysdate)\n         AND PADRON_SISA.FECHA_CONTROL =trunc(sysdate)\n         and VENDEDORES.ENT_TIPO_ENTIDAD = 3\n         AND VENDEDORES.ENT_CODIGO = ENTIDADES.ENT_CODIGO_VENDEDOR\nGROUP BY ENTIDADES.ENT_TIPO_ENTIDAD,\n         ENTIDADES.ENT_CODIGO,\n         ENTIDADES.ENT_NOMBRE,\n         PADRON_SISA.RAZON_SOCIAL,\n         PADRON_SISA.CUIT,\n         PADRON_SISA.ESTADO_CUIT,\n         PADRON_SISA.FECHA_VIGENCIA_ESTADO,\n         PADRON_SISA.CBU,\n         PADRON_SISA.FECHA_ACTUALIZACION_CBU,\n         PADRON_SISA.CODIGO_CATEGORIA,\n         PADRON_SISA.CATEGORIA,\n         PADRON_SISA.SITUACION_CATEGORIA,\n         PADRON_SISA.FECHA_VIGENCIA_CATEGORIA,\n                  ENTIDADES.ENT_CODIGO_VENDEDOR,\n         VENDEDORES.ENT_NOMBRE\nORDER BY ENTIDADES.ENT_TIPO_ENTIDAD,\n         ENTIDADES.ENT_COD\n… (sigue: 1.672 caracteres en total)"
+  },
+  {
+   "codigo": "SIST1",
+   "titulo": "CONSULTA GRUPO DE UN MENU",
+   "n1": "T.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "GRUPOS_TAREAS"
+   ],
+   "parametros": [
+    "Menu:"
+   ],
+   "usuarios": 172,
+   "usuarios_lista": [
+    "ADMIN",
+    "AGUSTIN DE VEGA",
+    "AGUSTIN ROJAS",
+    "AGUSTIN VERCELLINO",
+    "ALAN PACHECO",
+    "ALEJANDRO PALAVECINO",
+    "ALEJANDRO SCHILLING",
+    "ALEJANDRO SERE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2025-10-01",
+    "quien": [
+     "MAURO BERARDO",
+     "PABLO BRAMAJO"
+    ]
+   },
+   "sql": "SELECT DISTINCT GRT_GRUPO FROM GRUPOS_TAREAS WHERE GRT_MENU = '{GRT_MENU;Menu: }';"
+  },
+  {
+   "codigo": "SIST2",
+   "titulo": "CONSULTA USUARIOS POR GRUPO",
+   "n1": "T.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "USUARIOS",
+    "USUARIOS_GRUPOS"
+   ],
+   "parametros": [
+    "Menu:"
+   ],
+   "usuarios": 159,
+   "usuarios_lista": [
+    "ADMIN",
+    "AGUSTIN DE VEGA",
+    "ALEJANDRO SCHILLING",
+    "ALEJANDRO SERE",
+    "ALEXIS ZARATE",
+    "ALGORITMO",
+    "ALVARO PHLOENG",
+    "ANA PAULA IBARRA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2025-10-01",
+    "quien": [
+     "MAURICIO CANEPA",
+     "MAURO BERARDO",
+     "PABLO BRAMAJO"
+    ]
+   },
+   "sql": "SELECT\n*\nFROM\nSYSADMIN.USUARIOS_GRUPOS UG\nINNER JOIN\nSYSADMIN.USUARIOS U ON U.USU_USUARIO = UG.USG_USUARIO\nWHERE\nUG.USG_GRUPO = '{USG_GRUPO;Menu: }'\nAND\nUG.USG_EMPRESA = 'ALG'\nAND\nU.USU_BLOQUEADO= 'No'\nORDER BY\nUG.USG_USUARIO ASC;"
+  },
+  {
+   "codigo": "VB",
+   "titulo": "ACARREO = SI - CEBA 2223",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS",
+    "TICKETS_HISTORICO"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "CAMILA PEREZ",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2022-12-16",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MAURICIO CANEPA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TICKETS\nSET TIP_COBRA_ACARREO = 'Sí'\nWHERE TIP_ESPECIE = 'CEBA' AND TIP_COSECHA = '2223'\nAND (TIP_PLANTA = 9999 OR TIP_PLANTA = 9994 OR TIP_PLANTA = 9990);\n\n\nUPDATE TICKETS_HISTORICO\nSET THI_COBRA_ACARREO = 'Sí'\nWHERE THI_ESPECIE = 'CEBA' AND THI_COSECHA = '2223'\nAND (THI_PLANTA = 9999 OR THI_PLANTA = 9994 OR THI_PLANTA = 9990);"
+  },
+  {
+   "codigo": "VB2",
+   "titulo": "ACARREO = SI - CEBA 2324",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS",
+    "TICKETS_HISTORICO"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "CAMILA PEREZ",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2023-12-26",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TICKETS\nSET TIP_COBRA_ACARREO = 'Sí'\nWHERE TIP_ESPECIE = 'CEBA' AND TIP_COSECHA = '2324'\nAND (TIP_PLANTA = 9999 OR TIP_PLANTA = 9994 OR TIP_PLANTA = 9990);\n\n\nUPDATE TICKETS_HISTORICO\nSET THI_COBRA_ACARREO = 'Sí'\nWHERE THI_ESPECIE = 'CEBA' AND THI_COSECHA = '2324'\nAND (THI_PLANTA = 9999 OR THI_PLANTA = 9994 OR THI_PLANTA = 9990);"
+  },
+  {
+   "codigo": "VB3",
+   "titulo": "ACARREO = SI - CEBA 2425",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS",
+    "TICKETS_HISTORICO"
+   ],
+   "parametros": [],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "CAMILA PEREZ",
+    "MARCELA ARCE",
+    "MILAGROS SPINA",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2025-12-23",
+    "quien": [
+     "MAURICIO CANEPA",
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TICKETS\nSET TIP_COBRA_ACARREO = 'Sí'\nWHERE TIP_ESPECIE = 'CEBA' AND TIP_COSECHA = '2425'\nAND (TIP_PLANTA = 9999 OR TIP_PLANTA = 9994 OR TIP_PLANTA = 9990);\n\n\nUPDATE TICKETS_HISTORICO\nSET THI_COBRA_ACARREO = 'Sí'\nWHERE THI_ESPECIE = 'CEBA' AND THI_COSECHA = '2425'\nAND (THI_PLANTA = 9999 OR THI_PLANTA = 9994 OR THI_PLANTA = 9990);"
+  },
+  {
+   "codigo": "VB4",
+   "titulo": "ACARREO = SI - CEBA 2526",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS",
+    "TICKETS_HISTORICO"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "MARCELA ARCE",
+    "MILAGROS SPINA",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2025-12-23",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TICKETS\nSET TIP_COBRA_ACARREO = 'Sí'\nWHERE TIP_ESPECIE = 'CEBA' AND TIP_COSECHA = '2526'\nAND (TIP_PLANTA = 9999 OR TIP_PLANTA = 9994 OR TIP_PLANTA = 9990);\n\n\nUPDATE TICKETS_HISTORICO\nSET THI_COBRA_ACARREO = 'Sí'\nWHERE THI_ESPECIE = 'CEBA' AND THI_COSECHA = '2526'\nAND (THI_PLANTA = 9999 OR THI_PLANTA = 9994 OR THI_PLANTA = 9990);"
+  },
+  {
+   "codigo": "VB5",
+   "titulo": "ACARREO = SI - CEBA 2627",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS",
+    "TICKETS_HISTORICO"
+   ],
+   "parametros": [],
+   "usuarios": 0,
+   "usuarios_lista": [],
+   "aud": null,
+   "sql": "UPDATE TICKETS\nSET TIP_COBRA_ACARREO = 'Sí'\nWHERE TIP_ESPECIE = 'CEBA' AND TIP_COSECHA = '2627'\nAND (TIP_PLANTA = 9999 OR TIP_PLANTA = 9994 OR TIP_PLANTA = 9990);\n\n\nUPDATE TICKETS_HISTORICO\nSET THI_COBRA_ACARREO = 'Sí'\nWHERE THI_ESPECIE = 'CEBA' AND THI_COSECHA = '2627'\nAND (THI_PLANTA = 9999 OR THI_PLANTA = 9994 OR THI_PLANTA = 9990);"
+  },
+  {
+   "codigo": "VFLET",
+   "titulo": "LEVANTAR VALIDACION FLETE",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 5,
+    "baja": 0,
+    "ult": "2023-03-28",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE1 = 'Cereales'\nand TAB_CLAVE2 = 'Liquidacion de Fletes'\nand TAB_CLAVE3 = 'Valida importe Factura de Flete';"
+  },
+  {
+   "codigo": "1",
+   "titulo": "ACTUALIZA A NO",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\n   SET TAB_VALOR = 'No'\n WHERE     TAB_CLAVE1 = 'Cereales'\n       AND TAB_CLAVE2 = 'Parametros de Gastos 1116A/B/C'\n       AND TAB_CLAVE3 = 'Aplica Entregas a Confirmaciones de Venta';\n       \nUPDATE TABLAS\n   SET TAB_VALOR = 'No'\n WHERE     TAB_CLAVE1 = 'Cereales'\n       AND TAB_CLAVE2 = 'Emision Certificados 1116A'\n       AND TAB_CLAVE3 = 'Factura de Servicios Obligatoria';"
+  },
+  {
+   "codigo": "10",
+   "titulo": "REPORTES A SERVER 6",
+   "n1": "T.01",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE tablas\n   SET tab_valor = '192.168.16.6'\n WHERE tab_comentario = '192.168.16.6';"
+  },
+  {
+   "codigo": "100",
+   "titulo": "COPIAR PERFIL USUARIO",
+   "n1": "T.01",
+   "tipo": "Alta de datos",
+   "verbo": "INSERT",
+   "tablas": [
+    "USUARIOS_GRUPOS"
+   ],
+   "parametros": [
+    "Código de nuevo Usuario",
+    "Cód Usuario para tomar como base"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "INSERT INTO USUARIOS_GRUPOS \n   SELECT '{USU_USUARIO;Código de nuevo Usuario}', USG_GRUPO, USG_EMPRESA FROM USUARIOS_GRUPOS WHERE USG_USUARIO = '{USG_USUARIO;Cód Usuario para tomar como base}';"
+  },
+  {
+   "codigo": "101",
+   "titulo": "APLICACIONES EN USD NO",
+   "n1": "19.10",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 0,
+   "usuarios_lista": [],
+   "aud": {
+    "alta": 0,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2024-09-26",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TABLAS \nSET TAB_VALOR = 'Ventas'\nWHERE TAB_CLAVE4 = 'Aplica Cuenta Asociada a la Alicuota P/Articulo';"
+  },
+  {
+   "codigo": "102",
+   "titulo": "APLICACIONES EN USD SI",
+   "n1": "19.10",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 0,
+   "usuarios_lista": [],
+   "aud": {
+    "alta": 0,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2024-09-26",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TABLAS \nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE4 = 'Aplica Cuenta Asociada a la Alicuota P/Articulo';"
+  },
+  {
+   "codigo": "11",
+   "titulo": "REPORTES A SERVER 5",
+   "n1": "T.01",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE tablas\n   SET tab_valor = ''\n WHERE tab_valor = '192.168.16.6';"
+  },
+  {
+   "codigo": "1112",
+   "titulo": "MODFI TALONARIO 1112",
+   "n1": "2.15",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [
+    "Ultimo Numero:"
+   ],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "CAMILA VILLEGAS",
+    "FRANCISCO BRAVO",
+    "GIULIANO SERRA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2020-09-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_ULTIMO_NUMERO = '{TAL_ULTIMO_NUMERO;Ultimo Numero:}'\nWHERE TAL_CODIGO = 1112;"
+  },
+  {
+   "codigo": "12",
+   "titulo": "COMPROBANTES PARC Y FINALES DE CTOS A FIJAR",
+   "n1": "5.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CONTRATOS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "GUILLERMO PIANTA",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2023-03-30",
+    "quien": [
+     "GUILLERMO PIANTA"
+    ]
+   },
+   "sql": "SELECT comprobantes_contratos.CCO_TIPO_CONTRATO,\n         comprobantes_contratos.CCO_NUMERO_CONTRATO,\n         comprobantes_contratos.CCO_ORDEN,\n         cnt_especie,\n         cnt_cosecha,\n         comprobantes_contratos.cco_tipo_comp_interno\n         || TO_CHAR (DECODE (comprobantes_contratos.cco_sucursal_comp_interno, NULL, 0,\n         comprobantes_contratos.cco_sucursal_comp_interno),'0000')\n         || TO_CHAR (comprobantes_contratos.cco_numero_comp_interno,'00000000') AS comprobante_interno,\n         comprobantes_contratos.cco_tipo_comp_externo\n         || TO_CHAR (DECODE (comprobantes_contratos.cco_sucursal_comp_externo,NULL,0,comprobantes_contratos.cco_sucursal_comp_externo),'0000')\n         || TO_CHAR (comprobantes_contratos.cco_numero_comp_externo,'00000000')AS comprobante_externo,\n            CCO_FECHA_PROCESO AS FECHA,\n            sum   (comprobantes_contratos_detalle.ccd_importe_neto\n            * DECODE (comprobantes_contratos_detalle.ccd_factura_deduccion,'Deduccion',-1,1)\n            * DECODE (comprobantes_ctas_ctes.ccc_tipo_movimiento,'Crédito',-1,1)\n            * DECODE (CONCEPTOS_CONTRATOS.CFC_SUMA_RESTA_KILOS,'Suma',1,'Resta',1,0))AS importe_neto,\n            sum   (comprobantes_contratos_detalle.ccd_kilos\n            * DECODE (comprobantes_contratos_detalle.ccd_factura_deduccion,'Deduccion',-1,1)\n            * DECODE (comprobantes_ctas_ctes.ccc_tipo_movimiento,'Crédito',-1,1)\n            * DECODE (CONCEPTOS_CONTRATOS.CFC_SUMA_RESTA_KILOS,'Suma',1,'Resta',1\n… (sigue: 5.339 caracteres en total)"
+  },
+  {
+   "codigo": "120",
+   "titulo": "ENTIDADES_ENTREGAS_DISTANCIAS",
+   "n1": "2.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "DEPOSITOS",
+    "ENTIDADES",
+    "ENTIDADES_ENTREGAS_DISTANCIAS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "FERNANDO TIANO",
+    "GONZALO BORNES",
+    "MAURICIO CANEPA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2022-10-12",
+    "quien": [
+     "GONZALO BORNES",
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "SELECT ed.EED_TIPO_ENTIDAD AS \"TIPO ENTIDAD\", ed.EED_ENTIDAD AS \"COD ENTIDAD\", e.ENT_NOMBRE AS \"ENTIDAD\", ed.EED_LUGAR_ENTREGA AS \"LUGAR DE ENTREGA\", ed.EED_CODIGO_POSTAL AS \"COD. POSTAL\", ed.EED_DEPOSITO AS \"COD DEPOSITO\", d.DPS_DESCRIPCION AS \"DESCRIPCION\", ed.EED_KILOMETROS AS \"KMS DISTANCIA\" \nFROM SYSADMIN.ENTIDADES_ENTREGAS_DISTANCIAS ed\nINNER JOIN \nSYSADMIN.ENTIDADES e \nON e.ENT_CODIGO = ed.EED_ENTIDAD \nINNER JOIN \nSYSADMIN.DEPOSITOS d \nON d.DPS_CODIGO = ed.EED_DEPOSITO\nWHERE ed.EED_TIPO_ENTIDAD = 3 AND e.ENT_TIPO_ENTIDAD = 3;"
+  },
+  {
+   "codigo": "13",
+   "titulo": "PARCIALES PENDIENTES DE FINAL CONTRATOS CON PRECIO",
+   "n1": "5.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CONTRATOS"
+   ],
+   "parametros": [
+    "Fecha Hasta"
+   ],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "GUILLERMO PIANTA",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2023-03-30",
+    "quien": [
+     "GUILLERMO PIANTA"
+    ]
+   },
+   "sql": "SELECT comprobantes_contratos.CCO_TIPO_CONTRATO,\n         comprobantes_contratos.CCO_NUMERO_CONTRATO,\n         cnt_tipo_negocio,\n         comprobantes_contratos.CCO_ORDEN,\n         cnt_especie,\n         cnt_cosecha,\n         comprobantes_contratos.cco_tipo_comp_interno\n         || TO_CHAR (DECODE (comprobantes_contratos.cco_sucursal_comp_interno, NULL, 0,\n         comprobantes_contratos.cco_sucursal_comp_interno),'0000')\n         || TO_CHAR (comprobantes_contratos.cco_numero_comp_interno,'00000000') AS comprobante_interno,\n         comprobantes_contratos.cco_tipo_comp_externo\n         || TO_CHAR (DECODE (comprobantes_contratos.cco_sucursal_comp_externo,NULL,0,comprobantes_contratos.cco_sucursal_comp_externo),'0000')\n         || TO_CHAR (comprobantes_contratos.cco_numero_comp_externo,'00000000')AS comprobante_externo,\n            CCO_FECHA_PROCESO AS FECHA,\n               (comprobantes_contratos_detalle.ccd_importe_neto\n            * DECODE (comprobantes_contratos_detalle.ccd_factura_deduccion,'Deduccion',-1,1)\n            * DECODE (comprobantes_ctas_ctes.ccc_tipo_movimiento,'Crédito',-1,1)\n            * DECODE (CONCEPTOS_CONTRATOS.CFC_SUMA_RESTA_KILOS,'Suma',1,'Resta',1,0))AS importe_neto,\n               (comprobantes_contratos_detalle.ccd_kilos\n            * DECODE (comprobantes_contratos_detalle.ccd_factura_deduccion,'Deduccion',-1,1)\n            * DECODE (comprobantes_ctas_ctes.ccc_tipo_movimiento,'Crédito',-1,1)\n            * DECODE (CONCEPTOS_CONTRATOS.CFC_SUMA_RESTA_KIL\n… (sigue: 5.822 caracteres en total)"
+  },
+  {
+   "codigo": "130",
+   "titulo": "INSERTAR OBSERVACIONES OC",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "INGRESOS_PLANTAS"
+   ],
+   "parametros": [
+    "Observaciones",
+    "Punto de Ingreso",
+    "Numero de Ingreso"
+   ],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "GIULIANO SERRA",
+    "HERNAN ESTEVEZ",
+    "JUAN CAPRA",
+    "LEONARDO GARDELLA",
+    "MARCELO JAIME",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-02-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE INGRESOS_PLANTAS\nSET IPL_OBSERVACIONES_CARGA = '{IPL_OBSERVACIONES_CARGA;Observaciones}'\nWHERE IPL_PUNTO_INGRESO = {IPL_PUNTO_INGRESO;Punto de Ingreso} AND IPL_NUMERO_INGRESO = {IPL_NUMERO_INGRESO;Numero de Ingreso};"
+  },
+  {
+   "codigo": "131",
+   "titulo": "AGREGA TARIFA RESOLUCION - EGRESOS R - C",
+   "n1": "3.03",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "EGRESOS_PLANTAS"
+   ],
+   "parametros": [],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "GIULIANO SERRA",
+    "HERNAN ESTEVEZ",
+    "JUAN CAPRA",
+    "LEONARDO GARDELLA",
+    "MARCELO JAIME",
+    "MARCOS DURANA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 8,
+    "baja": 0,
+    "ult": "2020-09-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE EGRESOS_PLANTAS\nSET EPL_TARIFA_FLETE_RESOLUCION = 125,EPL_CODIGO_RESOLUCION_VE = 125,EPL_VALOR_TARIFA_RESOLUCION = 1,EPL_TARIFA_RESOLUCION_VE = 1\nWHERE((EPL_TIPO_EGRESO = 'R' or EPL_TIPO_EGRESO = 'C'))\nAND EPL_FECHA_HORA_OC >= TO_DATE('11/01/2019 00:00:00', 'MM/DD/YYYY HH24:MI:SS')\nAND (EPL_TARIFA_FLETE_RESOLUCION IS NULL OR EPL_CODIGO_RESOLUCION_VE IS NULL);"
+  },
+  {
+   "codigo": "14",
+   "titulo": "1 - Copiar perfil de usuario",
+   "n1": "T.01",
+   "tipo": "Alta de datos",
+   "verbo": "INSERT",
+   "tablas": [
+    "USUARIOS_GRUPOS"
+   ],
+   "parametros": [
+    "Código de nuevo Usuario",
+    "Cód Usuario para tomar como base"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "INSERT INTO USUARIOS_GRUPOS \n   SELECT '{USU_USUARIO;Código de nuevo Usuario}', USG_GRUPO, USG_EMPRESA FROM USUARIOS_GRUPOS WHERE USG_USUARIO = '{USG_USUARIO;Cód Usuario para tomar como base}';"
+  },
+  {
+   "codigo": "15",
+   "titulo": "2 - Replicar Filtros",
+   "n1": "T.01",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [
+    "Usuario Destino",
+    "Usuario Origen"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "DELETE TABLAS WHERE TAB_EMPRESA = 'ALG' AND TAB_CLAVE1 = 'Filtros' AND TAB_CLAVE3 = '{TAB_CLAVE4;Usuario Destino}';\nINSERT INTO TABLAS ( \nTAB_EMPRESA, TAB_CLAVE1, TAB_CLAVE2, TAB_CLAVE3, TAB_CLAVE4,  TAB_CLAVE5, TAB_VALOR, TAB_COMENTARIO,TAB_TABLA_RESERVADA)\nSELECT \nTAB_EMPRESA, TAB_CLAVE1, TAB_CLAVE2, '{TAB_CLAVE5;Usuario Destino}', \nTAB_CLAVE4, TAB_CLAVE5, TAB_VALOR, TAB_COMENTARIO, TAB_TABLA_RESERVADA\nFROM TABLAS \nWHERE TAB_EMPRESA = 'ALG' AND TAB_CLAVE1 = 'Filtros' AND TAB_CLAVE3 = '{TAB_CLAVE4;Usuario Origen}';"
+  },
+  {
+   "codigo": "150",
+   "titulo": "CAMPO - CONFIRMACION DE VENTA",
+   "n1": "2.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "CONFIRMACIONES_VENTAS"
+   ],
+   "parametros": [
+    "Campo",
+    "Confirmacion_Venta"
+   ],
+   "usuarios": 7,
+   "usuarios_lista": [
+    "CFERRERO",
+    "DIEGO OOSTDYK",
+    "EDGARDO MENUET",
+    "FABRICIO MOLLO",
+    "JUAN BORLA",
+    "LEONARDO GARDELLA",
+    "RUBEN PERONE"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2019-10-30",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE CONFIRMACIONES_VENTAS\nSET CNV_CAMPO = {CNV_CAMPO;Campo}\nWHERE CNV_NUMERO = {CNV_NUMERO;Confirmacion_Venta};"
+  },
+  {
+   "codigo": "16",
+   "titulo": "3 - Replicar Forms",
+   "n1": "T.01",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [
+    "Usuario Destino",
+    "Usuario Origen"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "DELETE FROM TABLAS WHERE TAB_EMPRESA = 'ALG' AND TAB_CLAVE1 = 'Forms' AND TAB_CLAVE4 = '{TAB_CLAVE5;Usuario Destino}';\nINSERT INTO TABLAS ( \nTAB_EMPRESA, TAB_CLAVE1,TAB_CLAVE2, TAB_CLAVE3, TAB_CLAVE4,  TAB_CLAVE5, TAB_VALOR, TAB_COMENTARIO,TAB_TABLA_RESERVADA)\nSELECT \nTAB_EMPRESA, TAB_CLAVE1,TAB_CLAVE2, TAB_CLAVE3, \n'{TAB_CLAVE5;Usuario Destino}',  TAB_CLAVE5, TAB_VALOR, TAB_COMENTARIO,TAB_TABLA_RESERVADA\nFROM TABLAS \nWHERE TAB_EMPRESA = 'ALG' AND TAB_CLAVE1 = 'Forms' AND TAB_CLAVE4 = '{TAB_CLAVE4;Usuario Origen}';"
+  },
+  {
+   "codigo": "17",
+   "titulo": "4 - Replicar Permisos Usuarios Comp_CV",
+   "n1": "T.01",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "COMPROBANTES_CV_USUARIOS"
+   ],
+   "parametros": [
+    "Usuario Destino",
+    "Usuario Origen"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "DELETE COMPROBANTES_CV_USUARIOS WHERE CVC_USUARIO = '{TAB_CLAVE4;Usuario Destino}'; \nINSERT INTO COMPROBANTES_CV_USUARIOS\nSELECT CVC_COMPRA_VENTA, CVC_CODIGO, '{TAB_CLAVE5;Usuario Destino}',CVC_PERMITE_IMPRIMIR, CVC_PERMITE_MODIFICAR,CVC_PERMITE_ANULAR,CVC_PERMITE_EMITIR, CVC_PERMITE_GUARDAR_REIMPRIMIR FROM COMPROBANTES_CV_USUARIOS WHERE CVC_USUARIO = '{TAB_CLAVE4;Usuario Origen}';"
+  },
+  {
+   "codigo": "18",
+   "titulo": "VALIDAR CUIT = SI",
+   "n1": "19.02",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 23,
+   "usuarios_lista": [
+    "ANA PAULA IBARRA",
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "DANIELA HERAS",
+    "ELIANA ALVAREZ",
+    "FACUNDO FLORES",
+    "FERNANDO LUCAS",
+    "GLORIA LOPEZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 15,
+    "baja": 0,
+    "ult": "2025-07-11",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MARCOS DURANA",
+     "MAURICIO CANEPA",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'Sí'\nWHERE TAB_CLAVE1 = 'Entidades'\nand TAB_CLAVE2 = 'Productores'\nand TAB_CLAVE3 = 'Validar CUIT';"
+  },
+  {
+   "codigo": "19",
+   "titulo": "VALIDAR CUIT = NO",
+   "n1": "19.02",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 22,
+   "usuarios_lista": [
+    "ANA PAULA IBARRA",
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "DANIELA HERAS",
+    "ELIANA ALVAREZ",
+    "FACUNDO FLORES",
+    "FERNANDO LUCAS",
+    "GLORIA LOPEZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 14,
+    "baja": 0,
+    "ult": "2025-07-11",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MARCOS DURANA",
+     "MAURICIO CANEPA",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE1 = 'Entidades'\nand TAB_CLAVE2 = 'Productores'\nand TAB_CLAVE3 = 'Validar CUIT';"
+  },
+  {
+   "codigo": "1922",
+   "titulo": "JONAS - ELIMINAR CALCULO DE INTERESES EN PESOS",
+   "n1": "19.13",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "ENTIDADES",
+    "INTERESES_ESTIMADOS_CAL"
+   ],
+   "parametros": [
+    "Fecha a Eliminar",
+    "Monto a Eliminar"
+   ],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "RODRIGO MANGAS",
+    "TOMAS ECHECURY"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2026-01-16",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "DELETE\nFROM\n\tSYSADMIN.INTERESES_ESTIMADOS_CAL\nWHERE\n\tIEL_ENTIDAD IN (\n\t\tSELECT\n\t\t\tIEC.IEL_ENTIDAD\n\t\tFROM\n\t\t\tSYSADMIN.INTERESES_ESTIMADOS_CAL IEC\n\t\t\tLEFT JOIN\n\t\t\tSYSADMIN.ENTIDADES E ON E.ENT_CODIGO = IEC.IEL_ENTIDAD\n\t\tWHERE\n\t\t\tIEC.IEL_FECHA_CALCULO = TO_DATE( '{HAS_FECHA;Fecha a Eliminar}', 'DD/MM/YYYY' )\n\t\t\tAND\n\t\t\tIEC.IEL_MONEDA = 'P'\n\t\tGROUP BY\n\t\t\tIEC.IEL_TIPO_ENTIDAD,\n\t\t\tIEC.IEL_ENTIDAD\n\t\tHAVING\n\t\t\tSUM( IEC.IEL_INTERES_DEUDOR ) < {TAL_CODIGO;Monto a Eliminar}\n\t)\n\tAND\n\tIEL_FECHA_CALCULO = TO_DATE( '{HAS_FECHA;Fecha a Eliminar}', 'DD/MM/YYYY' )   \n\t AND\n    IEL_MONEDA = 'P';"
+  },
+  {
+   "codigo": "1923",
+   "titulo": "JONAS - ELIMINAR CALCULO DE INTERESES EN DOLARES",
+   "n1": "19.13",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "ENTIDADES",
+    "INTERESES_ESTIMADOS_CAL"
+   ],
+   "parametros": [
+    "Fecha a Eliminar",
+    "Monto a Eliminar"
+   ],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "RODRIGO MANGAS",
+    "TOMAS ECHECURY"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 5,
+    "baja": 0,
+    "ult": "2026-01-16",
+    "quien": [
+     "CARLOS CAMURATI",
+     "JONAS BYRNE",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "DELETE\nFROM\n\tSYSADMIN.INTERESES_ESTIMADOS_CAL\nWHERE\n\tIEL_ENTIDAD IN (\n\t\tSELECT\n\t\t\tIEC.IEL_ENTIDAD\n\t\tFROM\n\t\t\tSYSADMIN.INTERESES_ESTIMADOS_CAL IEC\n\t\t\tLEFT JOIN\n\t\t\tSYSADMIN.ENTIDADES E ON E.ENT_CODIGO = IEC.IEL_ENTIDAD\n\t\tWHERE\n\t\t\tIEC.IEL_FECHA_CALCULO = TO_DATE( '{HAS_FECHA;Fecha a Eliminar}', 'DD/MM/YYYY' )\n\t\t\tAND\n\t\t\tIEC.IEL_MONEDA = 'D'\n\t\tGROUP BY\n\t\t\tIEC.IEL_TIPO_ENTIDAD,\n\t\t\tIEC.IEL_ENTIDAD\n\t\tHAVING\n\t\t\tSUM( IEC.IEL_INTERES_DEUDOR ) < {TAL_CODIGO;Monto a Eliminar}\n\t)\n\tAND\n\tIEL_FECHA_CALCULO = TO_DATE( '{HAS_FECHA;Fecha a Eliminar}', 'DD/MM/YYYY' )\nAND\nIEL_MONEDA = 'D';"
+  },
+  {
+   "codigo": "2",
+   "titulo": "ACTUALIZA A SI",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\n   SET TAB_VALOR = 'Sí'\n WHERE     TAB_CLAVE1 = 'Cereales'\n       AND TAB_CLAVE2 = 'Parametros de Gastos 1116A/B/C'\n       AND TAB_CLAVE3 = 'Aplica Entregas a Confirmaciones de Venta';\n       \nUPDATE TABLAS\n   SET TAB_VALOR = 'Sí'\n WHERE     TAB_CLAVE1 = 'Cereales'\n       AND TAB_CLAVE2 = 'Emision Certificados 1116A'\n       AND TAB_CLAVE3 = 'Factura de Servicios Obligatoria';"
+  },
+  {
+   "codigo": "20",
+   "titulo": "DIF TC = DETALLE",
+   "n1": "19.12",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2022-09-26",
+    "quien": [
+     "CAROLINA VITALE"
+    ]
+   },
+   "sql": "UPDATE TABLAS \nSET TAB_VALOR = 'DETALLE'\nWHERE TAB_CLAVE4 = 'Emite Comprobante en Tesoreria';"
+  },
+  {
+   "codigo": "200",
+   "titulo": "CONTRATO_VENTAS_COMPROBANTES",
+   "n1": "5.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CONTRATOS",
+    "CONTRATOS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "MAURO BERARDO",
+    "NATALIA SAHARREA"
+   ],
+   "aud": null,
+   "sql": "SELECT \n    cc.CCO_NUMERO_CONTRATO AS CONTRATO,\n    cc.CCO_TIPO_COMP_INTERNO AS COMP,\n    cc.CCO_SUCURSAL_COMP_INTERNO AS SUC_INTERNO,\n    cc.CCO_NUMERO_COMP_INTERNO AS NUM_INTERNO,\n    cc.CCO_FECHA_VENCIMIENTO AS VENCIMIENTO,\n    CC.CCO_NUMERO_COMP_EXTERNO AS NUM_EXTERNO,\n    c.CNT_COMPRADOR, \n    NULLIF(TRIM(c.CNT_CORREDOR), '10000') AS CNT_CORREDOR,\n    CC.CCO_FECHA_EMISION AS FECHA_EMISION\nFROM comprobantes_contratos cc\nINNER JOIN contratos c\n    ON cc.CCO_TIPO_CONTRATO = c.cnt_tipo_contrato\n   AND cc.CCO_NUMERO_CONTRATO = c.cnt_numero\nWHERE cc.CCO_TIPO_CONTRATO = 'V'\n  AND cc.CCO_FECHA_PROCESO >= SYSDATE - 35\n  AND cc.CCO_TIPO_COMP_INTERNO IN ('FF', 'FC', 'LP', 'LD');"
+  },
+  {
+   "codigo": "201",
+   "titulo": "CONCILIADOR-CPE",
+   "n1": "2.09",
+   "tipo": "Consulta",
+   "verbo": "WITH",
+   "tablas": [
+    "CARTAS_DE_PORTE",
+    "EGRESOS_PLANTAS",
+    "ENTIDADES",
+    "INGRESOS_PLANTAS",
+    "PARAM"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "FCABALCAGARAY",
+    "MAURO BERARDO"
+   ],
+   "aud": null,
+   "sql": "WITH PARAM AS (\n  SELECT TRUNC(SYSDATE) - 8 AS FECHA_DESDE,\n         TRUNC(SYSDATE)     AS FECHA_HASTA\n  FROM DUAL\n)\nselect * from (\n  select \n    'INGRESO' AS TIPO_MOVIMIENTO,\n    IP.IPL_TIPO_INGRESO AS TIPO_DETALLE,\n    IP.IPL_PLANTA AS PLANTA,\n    IP.IPL_ESPECIE AS ESPECIE,\n    IP.IPL_COSECHA AS COSECHA,\n    IP.IPL_FECHA_HORA AS FECHA_MOVIMIENTO,\n    NULL AS FECHA_DEL_MOVIMIENTO,   \n    IP.IPL_FECHA_HORA_BRUTO AS CPE_FECHA_DESCARGA,\n    IP.IPL_FECHA_HORA_BRUTO_AUTOMAT AS FECHA_HORA_BRUTO_AUTOMAT,    \n    IP.IPL_PATENTE_CAMION AS PATENTE_CAMION,\n    IP.IPL_PATENTE_ACOPLADO AS PATENTE_ACOPLADO,\n    NULL AS PRODUCTOR,\n    IP.IPL_CUIT_PRODUCTOR AS CUIT_PRODUCTOR,\n    IP.IPL_NUMERO_COMP_EXTERNO AS CTG,\n    IP.IPL_TARA AS TARA,\n    IP.IPL_PESO_BRUTO_BALANZA AS PESO_BRUTO,\n    IP.IPL_PESO_BRUTO_PRODUCTOR AS PESO_BRUTO_PRODUCTOR,\n    IP.IPL_PESO_BRUTO_MERCADERIA AS PESO_MERCADERIA,\n    IP.IPL_PESO_NETO AS CPE_KILOS_NETOS_SALIDA,\n    NULL AS KILOS_NETOS_SIN_REGULAR,\n    NULL AS KILOS_BRUTOS_PRODUCTOR,\n    IP.IPL_CUIT_TRANSPORTE AS CUIT_TRANSPORTE,\n    NULL AS TRANSPORTITA,\n    IP.IPL_SUCURSAL_INTERNA_CPE AS SUC_CPE,\n    IP.IPL_NUMERO_INTERNO_CPE AS NUMERO_CPE,\n    IP.IPL_REMITENTE AS REMITENTE,\n    E_REMIT.ENT_CUIT AS REMITENTE_CUIT,\n    IP.IPL_CYO1_CUIT AS CYO1_CUIT,\n    NULL AS CARGADOR,\n    NULL AS CARGADOR_CUIT,\n    NULL AS DESTINO,\n    NULL AS DESTINO_CUIT,\n    NULL AS CUENTA_ORDEN_3,\n    NULL AS DESTINATARIO_CUIT,\n    NULL AS DESTINATARIO_TIPO_ENTIDAD,\n    NULL AS CORREDOR,\n \n… (sigue: 4.953 caracteres en total)"
+  },
+  {
+   "codigo": "202",
+   "titulo": "APLICACIONES_CPE_CONTRATOS_VENTAS",
+   "n1": "5.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "APLICACIONES"
+   ],
+   "parametros": [],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "DIEGO UBIRIA",
+    "LUCIANO TOLEDO",
+    "LUCIANO ZUBIAURRE",
+    "MAURO BERARDO",
+    "NATALIA SAHARREA",
+    "SOFIA DOMINGUEZ"
+   ],
+   "aud": null,
+   "sql": "select \napc_numero_contrato,\napc_contrato_original,\napc_numero_carta_porte\napc_renglo,\napc_kilos_netos,\napc_fecha_movimiento\nfrom aplicaciones  where\napc_tipo_contrato = 'V' and \napc_kilos_netos is not null \nand apc_fecha_movimiento >= TRUNC(SYSDATE) - 20;"
+  },
+  {
+   "codigo": "21",
+   "titulo": "DIF TC = NO",
+   "n1": "19.12",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2022-09-26",
+    "quien": [
+     "CAROLINA VITALE"
+    ]
+   },
+   "sql": "UPDATE TABLAS \nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE4 = 'Emite Comprobante en Tesoreria';"
+  },
+  {
+   "codigo": "22",
+   "titulo": "1116B ELECTRONICA - PRECIO CERO = SI",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CFERRERO",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'Sí'\nWHERE TAB_CLAVE2 = 'Emision Liquidaciones 1116B Electronica'\nand tab_clave3 = 'Precio Cero para Liquidar Produccion Propia';"
+  },
+  {
+   "codigo": "23",
+   "titulo": "1116B ELECTRONICA - PRECIO CERO = NO",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CFERRERO",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE2 = 'Emision Liquidaciones 1116B Electronica'\nand tab_clave3 = 'Precio Cero para Liquidar Produccion Propia';"
+  },
+  {
+   "codigo": "24",
+   "titulo": "1116B - PRECIO CERO = NO",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "CFERRERO",
+    "GIULIANO SERRA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2020-09-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'No'\nWHERE TAB_CLAVE2 = 'Emision Liquidaciones 1116B'\nand tab_clave3 = 'Precio Cero para Liquidar Produccion Propia';"
+  },
+  {
+   "codigo": "25",
+   "titulo": "1116B - PRECIO CERO = SI",
+   "n1": "2.15",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "CFERRERO",
+    "GIULIANO SERRA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2020-09-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = 'Sí'\nWHERE TAB_CLAVE2 = 'Emision Liquidaciones 1116B'\nand tab_clave3 = 'Precio Cero para Liquidar Produccion Propia';"
+  },
+  {
+   "codigo": "26",
+   "titulo": "AUTOIMPRESORES",
+   "n1": "20.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CTAS_CTES",
+    "COMPROBANTES_CV_ENTIDADES",
+    "COMPROBANTES_CV_TALONARIOS",
+    "COMPROBANTES_FISCALES",
+    "LIBROS_IVA",
+    "TIPOS_COMP_CONTRATOS"
+   ],
+   "parametros": [
+    "Fecha Desde",
+    "Hasta Fecha"
+   ],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARIA ISABEL ROMERO",
+    "SILVINA ARANEDA"
+   ],
+   "aud": null,
+   "sql": "SELECT   a.letra_comp AS letra_comp, a.tipo_comp AS tipo_comp,\n         cfi_descripcion AS descripcion, a.punto_vta AS punto_vta,\n         a.ultimo_numero AS ultimo_numero, a.cai AS cai\n    FROM comprobantes_fiscales,\n         (SELECT   letra_comp, tipo_comp, punto_vta,\n                   MAX (numero) AS ultimo_numero, cai\n              FROM (SELECT categorias_iva.iva_tipo_factura AS letra_comp,\n                           DECODE\n                               (categorias_iva.iva_tipo_factura,\n                                'A', comp_cv.tipoa,\n                                comp_cv.tipob\n                               ) AS tipo_comp,\n                           libros_iva.liv_sucursal_comprobante AS punto_vta,\n                           libros_iva.liv_numero_comprobante AS numero,\n                           liv_numero_cai AS cai\n                      FROM libros_iva,\n                           categorias_iva,\n                           (SELECT ccc_comp_fiscal_tipoa AS tipoa,\n                                   ccc_comp_fiscal_tipob AS tipob,\n                                   comp.cve_tipo_entidad AS tipo,\n                                   comp.comp_vta AS compvta,\n                                   comp.codigo AS codigo\n                              FROM comprobantes_ctas_ctes,\n                                   (SELECT *\n                                      FROM comprobantes_cv_entidades,\n                                           (SELECT DISTINCT comprobantes_cv_talonario\n… (sigue: 8.272 caracteres en total)"
+  },
+  {
+   "codigo": "27",
+   "titulo": "CORRIGE TICKETS CTG",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TICKETS"
+   ],
+   "parametros": [
+    "Nuevo CTG",
+    "CP"
+   ],
+   "usuarios": 13,
+   "usuarios_lista": [
+    "ANDREA URQUIJO",
+    "CAMILA PEREZ",
+    "FRANCISCO BRAVO",
+    "GIULIANO SERRA",
+    "GUIDO CALABRIA",
+    "HERNAN ESTEVEZ",
+    "JUAN CAPRA",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2021-02-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TICKETS\nSET TIP_CTG = {TIP_CTG;Nuevo CTG}\nWHERE TIP_NUMERO_COMP_EXTERNO =  {TIP_NUMERO_COMP_EXTERNO;CP};"
+  },
+  {
+   "codigo": "277",
+   "titulo": "ACTUALIZAR NUMERO DE CPE A INGRESO",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "INGRESOS_PLANTAS"
+   ],
+   "parametros": [
+    "Sucursal CPE",
+    "Numero CPE",
+    "CTG"
+   ],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "GUIDO CALABRIA",
+    "KEVIN ORONA",
+    "MARCELA ARCE",
+    "RODRIGO MANGAS",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2025-08-04",
+    "quien": [
+     "MAURO BERARDO",
+     "NICOLAS CERVELLINI",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.INGRESOS_PLANTAS IP\nSET\n\tIP.IPL_SUCURSAL_INTERNA_CPE = {IPL_SUCURSAL_INTERNA_CPE;Sucursal CPE},\n\tIP.IPL_NUMERO_INTERNO_CPE = {IPL_NUMERO_INTERNO_CPE;Numero CPE}\nWHERE\n\tIP.IPL_CTG = '{IPL_CTG;CTG}';"
+  },
+  {
+   "codigo": "28",
+   "titulo": "SIRE FECHA = SI",
+   "n1": "20.04",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARIA ISABEL ROMERO"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS SET TAB_VALOR = 'Sí' WHERE TAB_CLAVE3= 'Exporta con Fecha de Comprobante';"
+  },
+  {
+   "codigo": "29",
+   "titulo": "SIRE FECHA = NO",
+   "n1": "20.04",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARIA ISABEL ROMERO"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS SET TAB_VALOR = 'No' WHERE TAB_CLAVE3= 'Exporta con Fecha de Comprobante';"
+  },
+  {
+   "codigo": "3",
+   "titulo": "QUERY CORREO",
+   "n1": "19.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "ENTIDADES",
+    "MOVIMIENTOS_CTAS_CTES"
+   ],
+   "parametros": [
+    "DESDE",
+    "HASTA",
+    "Codigo_Vendedor"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RECEPCION"
+   ],
+   "aud": null,
+   "sql": "SELECT   VEN.ENT_CODIGO COD_VENDEDOR, VEN.ENT_NOMBRE VENDEDOR, MCC.MCT_ENTIDAD, ENT.ENT_NOMBRE,\n            MCC.MCT_CODIGO_COMPROBANTE\n         || '-'\n         || MCC.MCT_SUCURSAL_COMPROBANTE\n         || '-'\n         || MCC.MCT_NUMERO_COMPROBANTE\n         || '-'\n         || MCC.MCT_FECHA_COMPROBANTE COMPROBANTE,\n         MCC.MCT_FECHA_COMPROBANTE, MCC.MCT_FECHA_VENCIMIENTO, MCC.MCT_LINK\n    FROM MOVIMIENTOS_CTAS_CTES MCC, ENTIDADES ENT, ENTIDADES VEN\n   WHERE ENT.ENT_TIPO_ENTIDAD = MCC.MCT_TIPO_ENTIDAD\n     AND ENT.ENT_CODIGO = MCC.MCT_ENTIDAD\n     AND ENT.ENT_CODIGO_VENDEDOR(+) = VEN.ENT_CODIGO\n     AND ENT.ENT_TIPO_ENTIDAD_VENDEDOR(+) = VEN.ENT_TIPO_ENTIDAD\n     AND MCC.MCT_FECHA_COMPROBANTE BETWEEN TO_DATE ('{MCT_FECHA_CTA_CTE;DESDE}', 'DD/MM/YYYY')\n                                       AND TO_DATE ('{HRT_FECHA;HASTA}', 'DD/MM/YYYY')\n     AND VEN.ENT_CODIGO LIKE '%' || '{ENT_CODIGO;Codigo_Vendedor}'\nUNION ALL\nSELECT   VEN.ENT_CODIGO COD_VENDEDOR, VEN.ENT_NOMBRE VENDEDOR, H1A.H6A_PRODUCTOR PRODUCTOR, ENT.ENT_NOMBRE,\n         'LA' || '-' || H6A_PREFIJO || '-' || H6A_NUMERO_1116A || '-' || H6A_FECHA COMPROBANTE, H6A_FECHA COMPROBANTE,\n         H6A_FECHA COMPROBANTE, 'Certificado 1116 A'\n    FROM ENTIDADES ENT, ENTIDADES VEN, HISTORICO_1116A H1A\n   WHERE ENT.ENT_TIPO_ENTIDAD = 3\n     AND ENT.ENT_CODIGO = H1A.H6A_PRODUCTOR\n     AND ENT.ENT_CODIGO_VENDEDOR(+) = VEN.ENT_CODIGO\n     AND ENT.ENT_TIPO_ENTIDAD_VENDEDOR(+) = VEN.ENT_TIPO_ENTIDAD\n     AND H1A.H6A_FECHA BETWEEN TO_DATE\n… (sigue: 2.877 caracteres en total)"
+  },
+  {
+   "codigo": "30",
+   "titulo": "BORRA INTERFAZ ENTREGADORES",
+   "n1": "T.03",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "SYSADMIN_INT.EAI_COMPROBANTE_CABECERA",
+    "SYSADMIN_INT.EAI_COMPROBANTE_DETALLE"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARCOS DURANA",
+    "NATALIA SAHARREA"
+   ],
+   "aud": null,
+   "sql": "DELETE SYSADMIN_INT.EAI_COMPROBANTE_CABECERA;\nDELETE SYSADMIN_INT.EAI_COMPROBANTE_DETALLE;"
+  },
+  {
+   "codigo": "31",
+   "titulo": "BORRA ANALISIS INTERFAZ COREDORES",
+   "n1": "T.03",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "SYSADMIN_INT.EAI_ANALISIS_CALIDAD"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "LUCIANO ZUBIAURRE",
+    "MARCOS DURANA",
+    "NATALIA SAHARREA"
+   ],
+   "aud": null,
+   "sql": "DELETE SYSADMIN_INT.EAI_ANALISIS_CALIDAD;"
+  },
+  {
+   "codigo": "32",
+   "titulo": "LISTADO DE COMPROBANTES A CAMPOS SOCIOS",
+   "n1": "16.01",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_COMP_CAMPO"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CFERRERO",
+    "RODRIGO MANGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2021-03-26",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "SELECT\n\tDISTINCT HISTORICO_COMP_CAMPO.HCM_COD_COMPROBANTE,\n\tHISTORICO_COMP_CAMPO.HCM_SUCURSAL,\n\tHISTORICO_COMP_CAMPO.HCM_NUMERO,\n\tHISTORICO_COMP_CAMPO.HCM_FECHA,\n\tHISTORICO_COMP_CAMPO.HCM_COD_COMPROBANTE || TO_CHAR(HISTORICO_COMP_CAMPO.HCM_SUCURSAL, '0000') || '-' || TO_CHAR(HISTORICO_COMP_CAMPO.HCM_NUMERO, '00000000') COMPROBANTE_CAMPO,\n\tHISTORICO_COMP_CV_ART_CAMPOS.HAM_ESTADO_CAMPO,\n\tCAMPOS.CAM_CAMPO,\n\tCAMPOS.CAM_DESCRIPCION,\n\tVENDEDOR.ENT_CODIGO ENT_CODIGO_VENDEDOR,\n\tVENDEDOR.ENT_NOMBRE ENT_NOMBRE_VENDEDOR,\n\tHISTORICO_COMP_CV.HCV_COMPRA_VENTA,\n\tHISTORICO_COMP_CV.HCV_CODIGO_COMP_CV,\n\tHISTORICO_COMP_CV.HCV_SUCURSAL,\n\tHISTORICO_COMP_CV.HCV_NUMERO,\n\tHISTORICO_COMP_CV.HCV_FECHA,\n\tHISTORICO_COMP_CV.HCV_CODIGO_COMP_CV || TO_CHAR(HISTORICO_COMP_CV.HCV_SUCURSAL, '0000') || '-' || TO_CHAR(HISTORICO_COMP_CV.HCV_NUMERO, '00000000') COMPROBANTE_CV,\n\tENTIDADES.ENT_CODIGO,\n\tENTIDADES.ENT_NOMBRE,\n\tCAMPOS.CAM_ZONA_COMERCIAL,\n\tZONAS_COM.ZON_DESCRIPCION ZONA_COMERCIAL_DESCRIPCION,\n\tCAMPOS.CAM_ZONA_GEOGRAFICA,\n\tZONAS_GEO.ZON_DESCRIPCION ZONA_GEOGRAFICA_DESCRIPCION\nFROM\n\tHISTORICO_COMP_CAMPO,\n\tHISTORICO_COMP_CV,\n\tHISTORICO_COMP_CV_ART_CAMPOS,\n\tENTIDADES,\n\tCAMPOS,\n\tENTIDADES VENDEDOR,\n\thistorico_comp_campo_articulos,\n\tarticulos,\n\trubros_articulos,\n\tsubrubros_articulos,\n\tZONAS ZONAS_COM,\n\tZONAS ZONAS_GEO\nWHERE\n\t( (HISTORICO_COMP_CV.HCV_COMPRA_VENTA = HISTORICO_COMP_CV_ART_CAMPOS.HAM_COMPRA_VENTA_CV)\n\tAND (HISTORICO_COMP_CV.HCV_CODIGO_COMP_CV = HISTORICO_COMP_CV_ART_CAMPOS.HAM_CODIGO_CV)\n\tAND (HI\n… (sigue: 3.990 caracteres en total)"
+  },
+  {
+   "codigo": "33",
+   "titulo": "COMPROBANTE REGISTRACION FLETES = AJPRE",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "RODRIGO MANGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-04-07",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.TABLAS T\nSET\n\tT.TAB_VALOR = 'AJPRE'\nWHERE\n\tT.TAB_CLAVE1 = 'Cereales'\n\tAND\n\tT.TAB_CLAVE2 = 'Liquidacion de Fletes'\n\tAND\n\tT.TAB_CLAVE3 = 'Comprobante de Registracion de Facturas de Flete';"
+  },
+  {
+   "codigo": "34",
+   "titulo": "COMPROBANTE REGISTRACION FLETES = PREFLE",
+   "n1": "3.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "RODRIGO MANGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2021-04-07",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.TABLAS T\nSET\n\tT.TAB_VALOR = 'PREFLE'\nWHERE\n\tT.TAB_CLAVE1 = 'Cereales'\n\tAND\n\tT.TAB_CLAVE2 = 'Liquidacion de Fletes'\n\tAND\n\tT.TAB_CLAVE3 = 'Comprobante de Registracion de Facturas de Flete';"
+  },
+  {
+   "codigo": "3434",
+   "titulo": "MODIF TAL LIQUIDACIONES GENERAL",
+   "n1": "2.15",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [
+    "Ultimo Numero:"
+   ],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "FRANCISCO BRABO",
+    "FRANCISCO BRAVO",
+    "LEONARDO GARDELLA",
+    "RENSO VALGUARNERA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2020-09-03",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_ULTIMO_NUMERO = '{TAL_ULTIMO_NUMERO;Ultimo Numero:}'\nWHERE TAL_CODIGO = 3434;"
+  },
+  {
+   "codigo": "3535",
+   "titulo": "DESAFECTACION CNV CTA CTE",
+   "n1": "2.17",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "CONFIRMACIONES_VENTAS_CTA_CTE"
+   ],
+   "parametros": [
+    "Codigo Comp:",
+    "Suc Comp:",
+    "Num Comp:",
+    "Fecha Cta Cte:"
+   ],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "CARLOS CAMURATI",
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "JULIO STALLDECKER",
+    "RODRIGO MANGAS",
+    "TOMAS ECHECURY"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 5,
+    "baja": 0,
+    "ult": "2025-03-27",
+    "quien": [
+     "JONAS BYRNE",
+     "LEONARDO GARDELLA",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "DELETE FROM\n\tCONFIRMACIONES_VENTAS_CTA_CTE\nWHERE\n\tCNR_CODIGO_COMPROBANTE = '{CNR_CODIGO_COMPROBANTE;Codigo Comp:}'\n\tAND\n\tCNR_SUCURSAL_COMPROBANTE = '{CNR_SUCURSAL_COMPROBANTE;Suc Comp:}'\n\tAND\n\tCNR_NUMERO_COMPROBANTE = '{CNR_NUMERO_COMPROBANTE;Num Comp:}'\n\tAND\n\tCNR_FECHA_CTA_CTE = TO_DATE( '{CNR_FECHA_CTA_CTE;Fecha Cta Cte:}', 'DD/MM/YYYY' );"
+  },
+  {
+   "codigo": "4",
+   "titulo": "QUERY LA",
+   "n1": "2.10",
+   "tipo": "Alta de datos",
+   "verbo": "INSERT",
+   "tablas": [
+    "CONFIRMACIONES_VENTAS",
+    "CONFIRMACIONES_VENTAS_TICKETS"
+   ],
+   "parametros": [
+    "Numero Certificado",
+    "Kilos",
+    "Nro.Confirmacion Venta"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "INSERT INTO CONFIRMACIONES_VENTAS_TICKETS\n   SELECT CNV_ID, 1, \n{CVK_NUMERO_TICKET;Numero Certificado},                                \n{CVK_KILOS;Kilos},\n          'LA'\n     FROM CONFIRMACIONES_VENTAS\n    WHERE CNV_INDICADOR = 1\n      AND CNV_NUMERO = {CNV_NUMERO;Nro.Confirmacion Venta};"
+  },
+  {
+   "codigo": "40",
+   "titulo": "1- CERTIFICAR EN PAPEL = SI",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 9,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "FRANCISCO BRAVO",
+    "GIULIANO SERRA",
+    "GUIDO CALABRIA",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE",
+    "MARCOS DURANA",
+    "PABLO CORTEZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-02-02",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = ''\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonario para Certificado de Deposito Electronico';"
+  },
+  {
+   "codigo": "41",
+   "titulo": "2 - CERTIFICAR EN PAPEL RENSO = SI",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARCOS DURANA",
+    "RENSO VALGUARNERA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = ''\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'RENSO VALGUARNERA';"
+  },
+  {
+   "codigo": "42",
+   "titulo": "2 - CERTIFICAR EN PAPEL CAMILA = SI",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-11-29",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = ''\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'CAMILA PEREZ';"
+  },
+  {
+   "codigo": "43",
+   "titulo": "2 - CERTIFICAR EN PAPEL FRANCISCO = SI",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "FRANCISCO BRAVO"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2020-09-08",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = ''\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'FRANCISCO BRAVO';"
+  },
+  {
+   "codigo": "44",
+   "titulo": "ACTIVA - EXPORTACION DE NEGOCIOS ESTANDAR DE CALIDAD",
+   "n1": "2.11",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "MARCELA ARCE",
+    "MAURO BERARDO",
+    "MILAGROS SPINA",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 8,
+    "baja": 0,
+    "ult": "2025-12-12",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TABLAS\n\tSET Tab_valor =  'CEBA,TRIG,CEFO,SOJA' \nWHERE TAB_CLAVE1 = 'Cereales' \nAND TAB_CLAVE2 = 'Especies que usan estandar por Negocio' \nAND TAB_VALOR  is  null;"
+  },
+  {
+   "codigo": "441",
+   "titulo": "2 - CERTIFICAR EN PAPEL GUIDO = SI",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "GUIDO CALABRIA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-02-02",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = ''\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'GUIDO CALABRIA';"
+  },
+  {
+   "codigo": "448",
+   "titulo": "3 - CERTIFICAR EN PAPEL GUIDO = NO",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "GUIDO CALABRIA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-02-02",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = '2525'\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'GUIDO CALABRIA';"
+  },
+  {
+   "codigo": "45",
+   "titulo": "DESACTIVA - EXPORTACION DE NEGOCIOS ESTANDAR DE CALIDAD",
+   "n1": "2.11",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "MARCELA ARCE",
+    "MAURO BERARDO",
+    "MILAGROS SPINA",
+    "ZOE LUCERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 9,
+    "baja": 0,
+    "ult": "2025-12-12",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR =  null \nWHERE tab_clave1 = 'Cereales' \nand tab_clave2 = 'Especies que usan estandar por Negocio' \nand  Tab_valor = 'CEBA,TRIG,CEFO,SOJA';"
+  },
+  {
+   "codigo": "46",
+   "titulo": "3 - CERTIFICAR EN PAPEL FRANCISCO = NO",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "FRANCISCO BRAVO"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2020-09-08",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = '3434'\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'FRANCISCO BRAVO';"
+  },
+  {
+   "codigo": "47",
+   "titulo": "3 - CERTIFICAR EN PAPEL CAMILA = NO",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "CAMILA PEREZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 2,
+    "baja": 0,
+    "ult": "2020-08-18",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = '3333'\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'CAMILA VILLEGAS';"
+  },
+  {
+   "codigo": "48",
+   "titulo": "3 - CERTIFICAR EN PAPEL RENSO = NO",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "MARCOS DURANA",
+    "RENSO VALGUARNERA"
+   ],
+   "aud": null,
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = '3333'\nWHERE\nTAB_CLAVE2 = 'Emision Certificados 1116A'\nAND\nTAB_CLAVE3 = 'Talonarios Certificado Electronico x Usuario'\nAND \nTAB_CLAVE4 = 'RENSO VALGUARNERA';"
+  },
+  {
+   "codigo": "49",
+   "titulo": "4- CERTIFICAR EN PAPEL = NO",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 9,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "FRANCISCO BRAVO",
+    "GIULIANO SERRA",
+    "GUIDO CALABRIA",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE",
+    "MARCOS DURANA",
+    "PABLO CORTEZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-02-02",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE tablas\nSET tab_valor = '1111'\nWHERE tab_clave2 = 'Emision Certificados 1116A' \nAND tab_clave3 = 'Talonario para Certificado de Deposito Electronico';"
+  },
+  {
+   "codigo": "5",
+   "titulo": "PRECIO VIGENTE A FECHA DETERMINADA",
+   "n1": "T.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "ARTICULOS_PRECIOS"
+   ],
+   "parametros": [
+    "Fecha",
+    "Cod. Lista Precio"
+   ],
+   "usuarios": 17,
+   "usuarios_lista": [
+    "CALADA CASARES",
+    "CARLOS SANTIA",
+    "CFERRERO",
+    "ERICA WITIG",
+    "ESTEFANIA ELESCANO",
+    "EUGENIA FERREYRO",
+    "GASTON PILEGI",
+    "IVANA SCANDOLERA"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2022-09-22",
+    "quien": [
+     "GONZALO BORNES",
+     "MARCOS DURANA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "SELECT   AP.ALP_CODIGO AS COD_ARTICULO, ART_DESCRIPCION AS DESC_ARTICULO,\n         ART_RUBRO AS COD_RUBRO, RAR_DESCRIPCION AS DESC_RUBRO,\n         ART_SUBRUBRO AS COD_SUBRUBRO, SAR_DESCRIPCION AS DESC_SUBRUBRO,\n         AP.ALP_LISTA_PRECIO AS COD_LISTA,\n         AP.ALP_FECHA_VIGENCIA AS FECHA_VIGENCIA, AP.ALP_PRECIO AS PRECIO\n    FROM ARTICULOS_PRECIOS AP,\n         ARTICULOS,\n         RUBROS_ARTICULOS,\n         SUBRUBROS_ARTICULOS,\n         (SELECT   ALP_CODIGO, ALP_LISTA_PRECIO,\n                   MAX (ALP_FECHA_VIGENCIA) AS FECHA\n              FROM ARTICULOS_PRECIOS\n             WHERE ALP_FECHA_VIGENCIA <= TO_DATE ('{HCV_FECHA;Fecha}', 'DD/MM/YYYY')\n               AND ALP_LISTA_PRECIO = {LPC_CODIGO; Cod. Lista Precio}\n          GROUP BY ALP_CODIGO, ALP_LISTA_PRECIO) A\n   WHERE AP.ALP_CODIGO = ART_CODIGO\n     AND ART_CODIGO = A.ALP_CODIGO\n     AND AP.ALP_LISTA_PRECIO = A.ALP_LISTA_PRECIO\n     AND AP.ALP_FECHA_VIGENCIA = A.FECHA\n     AND ART_RUBRO = RAR_CODIGO\n     AND ART_SUBRUBRO = SAR_CODIGO\nORDER BY ART_RUBRO, ART_SUBRUBRO, ART_CODIGO;"
+  },
+  {
+   "codigo": "50",
+   "titulo": "EMISION 1116RT ELECTRONICA",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "CAMILA VILLEGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-12-20",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tTABLAS\nSET\n\tTAB_VALOR = '1112'\nWHERE\n\tTAB_CLAVE1 = 'Cereales'\n\tAND\n\tTAB_CLAVE2 = 'Emision Formularios 1116RT'\n\tAND\n\tTAB_CLAVE3 = 'Talonario para Transferencia/Retiro Electronico';"
+  },
+  {
+   "codigo": "500",
+   "titulo": "HUMEDAD MAIZ MODIFICADA",
+   "n1": "2.11",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLA_HUMEDAD"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "EDGARDO MENUET",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "DELETE TABLA_HUMEDAD WHERE THU_ESPECIE = 'MAIZ';\n\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.3);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.4);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.5);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.6);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.7);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.8);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.9);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.3);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.4);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_H\n… (sigue: 29.927 caracteres en total)"
+  },
+  {
+   "codigo": "501",
+   "titulo": "HUMEDAD MAIZ ORIGINAL",
+   "n1": "2.11",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLA_HUMEDAD"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "EDGARDO MENUET",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "DELETE TABLA_HUMEDAD WHERE THU_ESPECIE = 'MAIZ';\n\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.3);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.4);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.5);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.6);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.7);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.8);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 1.9);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.1);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.2);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.3);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n VALUES\n   ('MAIZ', 2.4);\nINSERT INTO TABLA_HUMEDAD\n   (THU_ESPECIE, THU_PORCENTAJE_H\n… (sigue: 29.921 caracteres en total)"
+  },
+  {
+   "codigo": "502",
+   "titulo": "HUMEDAD SOJA MODIFICADA",
+   "n1": "2.11",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLA_HUMEDAD"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "EDGARDO MENUET",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "DELETE TABLA_HUMEDAD WHERE THU_ESPECIE = 'SOJA';\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.3, 9.54);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.4, 9.66);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.5, 9.77);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.6, 9.89);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.7, 10);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.8, 10.11);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 21.9, 10.23);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22, 10.34);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22.1, 10.46);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22.2, 10.57);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22.3, 10.69);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22.4, 10.8);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD, THU_MERMA)\n     VALUES ('SOJA', 22.5, 10.92);\n\nINSERT INTO TABLA\n… (sigue: 24.295 caracteres en total)"
+  },
+  {
+   "codigo": "503",
+   "titulo": "HUMEDAD SOJA ORIGINAL",
+   "n1": "2.11",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "TABLA_HUMEDAD"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "EDGARDO MENUET",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "DELETE TABLA_HUMEDAD WHERE THU_ESPECIE = 'SOJA';\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.1);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.2);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.3);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.4);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.5);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.6);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.7);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.8);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 1.9);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 2);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 2.1);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 2.2);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 2.3);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUES ('SOJA', 2.4);\n\nINSERT INTO TABLA_HUMEDAD (THU_ESPECIE, THU_PORCENTAJE_HUMEDAD)\n     VALUE\n… (sigue: 24.299 caracteres en total)"
+  },
+  {
+   "codigo": "504",
+   "titulo": "ACTUALIZA DESCRIPCION CAMPOS LA PAMPA",
+   "n1": "16.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "CAMPOS",
+    "DEPARTAMENTOS"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "uPdate campos set cam_descripcion = REPLACE(cam_descripcion, '(LA PAMPA)' ,'') where cam_codigo_postal in(SELECT cpo_codigo_postal from departamentos,codigos_postales,provincias where cpo_departamento=dep_departamento and dep_provincia=prv_provincia and prv_provincia='LPM');\nupdate campos set cam_descripcion = SUBSTR (cam_descripcion|| '(LA PAMPA)',0,50) where cam_codigo_postal in( SELEct cpo_codigo_postal from departamentos,codigos_postales,provincias where cpo_departamento=dep_departamento and dep_provincia=prv_provincia and prv_provincia='LPM');"
+  },
+  {
+   "codigo": "51",
+   "titulo": "EMISION 1116RT EN PAPEL",
+   "n1": "2.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "CAMILA VILLEGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-12-20",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tTABLAS\nSET\n\tTAB_VALOR = ''\nWHERE\n\tTAB_CLAVE1 = 'Cereales'\n\tAND\n\tTAB_CLAVE2 = 'Emision Formularios 1116RT'\n\tAND\n\tTAB_CLAVE3 = 'Talonario para Transferencia/Retiro Electronico';"
+  },
+  {
+   "codigo": "5523",
+   "titulo": "COPIAR DISTRIBUCION DE CAMPOS",
+   "n1": "16.02",
+   "tipo": "Alta de datos",
+   "verbo": "INSERT",
+   "tablas": [
+    "DISTRIBUCION_CAMPOS"
+   ],
+   "parametros": [
+    "C?d Especie a Generar",
+    "C?d Cosecha a Generar",
+    "C?d Especie para tomar como Base",
+    "C?d Cosecha para tomar como base"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "MARCOS DURANA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2021-10-05",
+    "quien": [
+     "MARCOS DURANA"
+    ]
+   },
+   "sql": "INSERT INTO DISTRIBUCION_CAMPOS \n   SELECT DCA_CAMPO, '{DCA_ESPECIE;C?d Especie a Generar}',                                                   '{DCA_COSECHA;C?d Cosecha a Generar}', DCA_PRODUCTOR, DCA_CODIGO_LIQUIDACION_A, DCA_PORCENTAJE FROM DISTRIBUCION_CAMPOS WHERE DCA_ESPECIE = '{ECO_ESPECIE;C?d Especie para tomar como Base}' AND                                      DCA_COSECHA = '{ECO_COSECHA;C?d Cosecha para tomar como base}' AND DCA_CAMPO NOT IN (SELECT DISTINCT DCA_CAMPO FROM \n   DISTRIBUCION_CAMPOS DIS_CAM WHERE DIS_CAM.DCA_ESPECIE = '{DCA_ESPECIE;C?d Especie a Generar}' AND DIS_CAM.DCA_COSECHA = '{DCA_COSECHA;C?d Cosecha a Generar}');"
+  },
+  {
+   "codigo": "555",
+   "titulo": "--- ¡¡¡¡ NO ACEPTA VENCIDO !!!---",
+   "n1": "19.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ARIEL ULLOQUE",
+    "ESTEFANIA ELESCANO",
+    "EUGENIA FREGOSSI",
+    "MARCOS DURANA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 5,
+    "baja": 0,
+    "ult": "2020-09-28",
+    "quien": [
+     "MARCOS DURANA",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.TABLAS T\nSET\n\tT.TAB_VALOR = 'Sí'\nWHERE\n\tT.TAB_EMPRESA = 'ALG'\n\tAND\n\tT.TAB_CLAVE1 = 'Venta'\n\tAND\n\tT.TAB_CLAVE2 = 'Emision Comprobantes'\n\tAND\n\tT.TAB_CLAVE3 = 'Validaciones'\n\tAND\n\tT.TAB_CLAVE4 = 'Partidas de Articulos'\n\tAND\n\tT.TAB_CLAVE5 = 'Proponer siempre No Acepta Vencido';"
+  },
+  {
+   "codigo": "5555",
+   "titulo": "MODIF TAL LIQUIDACIONES CAMILA",
+   "n1": "2.15",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [
+    "Ultimo Numero:"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2020-08-18",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_ULTIMO_NUMERO = '{TAL_ULTIMO_NUMERO;Ultimo Numero:}'\nWHERE TAL_CODIGO = 5555;"
+  },
+  {
+   "codigo": "556",
+   "titulo": "--- ¡¡¡ ACEPTA VENCIDO !!! ---",
+   "n1": "19.14",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ARIEL ULLOQUE",
+    "ESTEFANIA ELESCANO",
+    "EUGENIA FREGOSSI",
+    "MARCOS DURANA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2020-09-28",
+    "quien": [
+     "MARCOS DURANA"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.TABLAS T\nSET\n\tT.TAB_VALOR = 'No'\nWHERE\n\tT.TAB_EMPRESA = 'ALG'\n\tAND\n\tT.TAB_CLAVE1 = 'Venta'\n\tAND\n\tT.TAB_CLAVE2 = 'Emision Comprobantes'\n\tAND\n\tT.TAB_CLAVE3 = 'Validaciones'\n\tAND\n\tT.TAB_CLAVE4 = 'Partidas de Articulos'\n\tAND\n\tT.TAB_CLAVE5 = 'Proponer siempre No Acepta Vencido';"
+  },
+  {
+   "codigo": "6",
+   "titulo": "BORRADO INTERESES - CARO",
+   "n1": "19.13",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "INTERESES_ESTIMADOS_CAL"
+   ],
+   "parametros": [
+    "Fecha a Eliminar"
+   ],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "RODRIGO MANGAS",
+    "TOMAS ECHECURY"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 120,
+    "baja": 0,
+    "ult": "2026-01-16",
+    "quien": [
+     "CAROLINA VITALE",
+     "JONAS BYRNE",
+     "MAURO BERARDO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "DELETE FROM\n\tSYSADMIN.INTERESES_ESTIMADOS_CAL\nWHERE\n\tIEL_ENTIDAD IN ('  31392','  20053','  14157','  47192','  47221','  42017','  42060','  32894','  35164','  23535','  48580','  36374','  34020','   3769','  10979','   9436','   8942','   1309','  16374','   2909','  46662','  45952','  33875','  34914','  41350','  14506','  22859','  46278','  22976','  18948','  19669','  42517','  47318','  43322','  44808','  21588','   6606','  18033','  10134','  44772','  10580','  23547','  13795','  30015','  37876','  48842','  37647','  38545','  39728','  49478','  13799','  33453','  31872','  44756','  35939','    240','  39997','  40828','  10883','  30384','  33672','   8259','  40219','  31164','  49034','  35104','  41321','  35737','  35198','  20228','  36889','  37494','  44581','  36896','  38191','  37012','  19932','  19283','  47603','  39822','  42237','  42611','  41541','  47727','  42911','  48761','  48164','  43524','  15483','  42610','  41087','  43611','  20524','   9625','  49694','  19207','  48777','  42204','   7037','  18323','  20332','  15235','  32914','  18438','  37479','  22750','  49783','  40914','  40925','  36659','  33403','  20487','   9326','  37072','  37228','  40996','  46815','  47251','  30153','   7232','  31434','  47205','  17893','  30146','  35422','   5399','  46097','  16591','  19766')\n\tAND\n\tIEL_TIPO_ENTIDAD = 3\n\tAND\n\tIEL_FECHA_CALCULO = TO_DATE( '{HAS_FECHA;Fecha a Eliminar}', 'DD/MM/YYYY' );"
+  },
+  {
+   "codigo": "60",
+   "titulo": "INACTIVA_ACTIVACION_PARCIAL",
+   "n1": "19.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [
+    "Cuenta a activar parcialmente"
+   ],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ELIANA ALVAREZ",
+    "FERNANDO LUCAS",
+    "MAURO BERARDO",
+    "MAXI BAES"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2024-03-28",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "UPDATE entidades E SET e.ENT_INACTIVA ='AP' \nWHERE E.ENT_CODIGO = {ENT_CODIGO;Cuenta a activar parcialmente}  and E.ENT_TIPO_ENTIDAD = 3;"
+  },
+  {
+   "codigo": "600",
+   "titulo": "CONSULTA N° LOGISTICA CON CUPO INTERNO",
+   "n1": "3.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "PEDIDOS_FLETE_CAMIONES"
+   ],
+   "parametros": [
+    "Numero cupo interno"
+   ],
+   "usuarios": 14,
+   "usuarios_lista": [
+    "CELIA HOFF",
+    "DIEGO OOSTDYK",
+    "FABRICIO MOLLO",
+    "JUAN BORLA",
+    "LEONARDO GARDELLA",
+    "MANUEL OTARAN",
+    "MARCOS DURANA",
+    "MARCOS GONZALEZ"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2019-10-30",
+    "quien": [
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "SELECT * FROM PEDIDOS_FLETE_CAMIONES WHERE PFC_NUMERO_CUPO =  '{PFC_NUMERO_CUPO;Numero cupo interno}';"
+  },
+  {
+   "codigo": "601",
+   "titulo": "CUPOS - ESTABLECER ESTADO CUMPLIDO",
+   "n1": "2.07",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "CUPOS"
+   ],
+   "parametros": [
+    "Numero cupo interno"
+   ],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "MARCOS DURANA",
+    "RODRIGO MANGAS",
+    "VLADIMIR WILNER"
+   ],
+   "aud": {
+    "alta": 0,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2020-07-23",
+    "quien": [
+     "VLADIMIR WILNER"
+    ]
+   },
+   "sql": "UPDATE CUPOS SET CUP_ESTADO = 'P' WHERE CUP_NUMERO  = '{CUP_NUMERO;Numero cupo interno}';"
+  },
+  {
+   "codigo": "602",
+   "titulo": "CONSULTA Nº LOGISTICA RODRIGO",
+   "n1": "3.02",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "EGRESOS_PLANTAS",
+    "PEDIDOS_FLETE_CAMIONES"
+   ],
+   "parametros": [
+    "Numero cupo interno"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "SELECT\n\tPFC_NUMERO_CUPO AS CUPO,\n\tPFC_PUNTO_EGRESO_BALANZA AS PUNTO,\n\tPFC_NUMERO_EGRESO_BALANZA AS NUMERO,\n\tEP.EPL_TARA,\n\tNVL( EP.EPL_PESO_BRUTO, 0 ) AS BRUTO\nFROM\n\tPEDIDOS_FLETE_CAMIONES PFC\n\tINNER JOIN\n\tEGRESOS_PLANTAS EP ON EP.EPL_PUNTO_EGRESO = PFC_PUNTO_EGRESO_BALANZA AND EP.EPL_NUMERO_EGRESO = PFC.PFC_NUMERO_EGRESO_BALANZA\nWHERE\n\tPFC_NUMERO_CUPO = '{PFC_NUMERO_CUPO;Numero cupo interno}'"
+  },
+  {
+   "codigo": "603",
+   "titulo": "ACOMODAR CTG REPETIDO INGRESO",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "INGRESOS_PLANTAS"
+   ],
+   "parametros": [
+    "Nuevo CTG",
+    "CTG Original"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "MARCOS DURANA",
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "UPDATE\n\tSYSADMIN.INGRESOS_PLANTAS IP\nSET\n\tIP.IPL_CTG = '{TAB_CLAVE5;Nuevo CTG}'\nWHERE\n\tIP.IPL_CTG = '{TAB_CLAVE4;CTG Original}';"
+  },
+  {
+   "codigo": "604",
+   "titulo": "ACOMODAR CTG REPETIDO EGRESO",
+   "n1": "4.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "EGRESOS_PLANTAS"
+   ],
+   "parametros": [
+    "Nuevo CTG",
+    "CTG Original"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "RODRIGO MANGAS"
+   ],
+   "aud": null,
+   "sql": "UPDATE\n\tSYSADMIN.EGRESOS_PLANTAS IP\nSET\n\tIP.EPL_CTG = '{TAB_CLAVE5;Nuevo CTG}'\nWHERE\n\tIP.EPL_CTG = '{TAB_CLAVE4;CTG Original}';"
+  },
+  {
+   "codigo": "654",
+   "titulo": "LA SIN COE",
+   "n1": "2.15",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_1116A"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "SELECT * FROM HISTORICO_1116A WHERE H6A_CAC NOT LIKE '3320%';"
+  },
+  {
+   "codigo": "666",
+   "titulo": "SEGUIMIENTO LABORES",
+   "n1": "16.08",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_COMP_CAMPO_DETALLES",
+    "HISTORICO_COMP_CAMPO_PARTICIPA"
+   ],
+   "parametros": [
+    "Campana"
+   ],
+   "usuarios": 5,
+   "usuarios_lista": [
+    "CFERRERO",
+    "LEONARDO GARDELLA",
+    "MARCOS DURANA",
+    "NICOLAS LOPEZ",
+    "SILVANA HERRERA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 10,
+    "baja": 0,
+    "ult": "2022-09-22",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA",
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "SELECT HISTORICO_COMP_CAMPO_PARTICIPA.HCI_COD_COMPROBANTE,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_SUCURSAL,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_NUMERO,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_ESTADO,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_RENGLON_DETALLE,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_RENGLON_ARTICULO,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_RENGLON_PARTICIPA,\n         HISTORICO_COMP_CAMPO_ARTICULOS.HCR_ARTICULO,\n         articulos.art_descripcion,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_PRODUCTOR,\n         SOCIOS.ENT_NOMBRE ENT_NOMBRE_SOCIO,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_PARTICIPACION,\n         HISTORICO_COMP_CAMPO_PARTICIPA.HCI_cantidad,\n         HISTORICO_COMP_CAMPO_ARTICULOS.HCR_PRECIO_UNITARIO,\n         HISTORICO_COMP_CAMPO_ARTICULOS.HCR_PRECIO_UNITARIO\n         * HISTORICO_COMP_CAMPO_PARTICIPA.HCI_CANTIDAD\n            AS HCI_SUBTOTAL,\n         hcm_fecha,\n         hcm_campania,\n         hcm_campo,\n         cam_descripcion,\n         hcd_lote,\n         CAMPOS_LOTES.CLO_DESCRIPCION,\n         hcd_actividad,\n         ACTIVIDADES.ACV_DESCRIPCION\n    FROM HISTORICO_COMP_CAMPO_PARTICIPA,\n         ENTIDADES SOCIOS,\n         HISTORICO_COMP_CAMPO_ARTICULOS,\n         ARTICULOS,\n         HISTORICO_COMP_CAMPO_DETALLES,\n         HISTORICO_COMP_CAMPO,\n         campos,\n         campos_lotes,\n         actividades\n   WHERE SOCIOS.ENT_TIPO_ENTIDAD(+) = 3\n         AND SOCIOS.ENT_CODIGO(+) =\n                HISTORICO_COMP_CAMPO_PARTICI\n… (sigue: 4.769 caracteres en total)"
+  },
+  {
+   "codigo": "6666",
+   "titulo": "MODIF TAL LIQUICACIONES RENSO V",
+   "n1": "2.15",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [
+    "Ultimo Numero:"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "RENSO VALGUARNERA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2020-01-20",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_ULTIMO_NUMERO = '{TAL_ULTIMO_NUMERO;Ultimo Numero:}'\nWHERE TAL_CODIGO = 6666;"
+  },
+  {
+   "codigo": "6867",
+   "titulo": "JONAS - ANULA EXPORTACION DE INTERBANKING DEL DIA",
+   "n1": "19.06",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "HISTORICO_C_TESORERIA_PAGOS"
+   ],
+   "parametros": [],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CAROLINA VITALE",
+    "JONAS BYRNE",
+    "JULIO STALLDECKER"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2021-10-19",
+    "quien": [
+     "JONAS BYRNE",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.HISTORICO_C_TESORERIA_PAGOS\nSET\n\tHTP_EXPORTADO = 'No'\nWHERE\n\tHTP_CODIGO_COMP_TESORERIA = 'OP'\n\tAND\n\tUPPER( HTP_MEDIO_PAGO ) LIKE '%DN%'\n\tAND\n\tHTP_FECHA_PAGO = TRUNC( SYSDATE );"
+  },
+  {
+   "codigo": "7",
+   "titulo": "LIBRO BANCO 2",
+   "n1": "19.03",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "HISTORICO_C_TESORERIA_PAGOS"
+   ],
+   "parametros": [
+    "Cuenta Bancaria",
+    "Desde la Fecha",
+    "Hasta la Fecha"
+   ],
+   "usuarios": 6,
+   "usuarios_lista": [
+    "CAROLINA VITALE",
+    "CONCILIACIONES",
+    "FLORENCIA JUAREZ",
+    "LEONARDO GARDELLA",
+    "MARIA JOSE SANDILLO",
+    "ROMINA CAPOANI"
+   ],
+   "aud": null,
+   "sql": "SELECT CUENTAS_BANCARIAS.CTB_DESCRIPCION AS CUENTA,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_FECHA_COMP_TESORERIA AS FECHA_CONTABLE,\n       NVL(HISTORICO_C_TESORERIA_PAGOS.HTP_CODIGO_COMP_TESORERIA, ' ') || \n       TO_CHAR(HISTORICO_C_TESORERIA_PAGOS.HTP_SUCURSAL_COMP_TESORERIA, '0000') ||\n       TO_CHAR(HISTORICO_C_TESORERIA_PAGOS.HTP_NUMERO_COMP_TESORERIA, '00000000') AS COMPROBANTE,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_FECHA_PAGO AS FECHA_PAGO,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_FECHA_EMISION AS FECHA_EMISION,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_NUMERO_CHEQUE AS CHEQUE,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_BENEFICIARIO_CHEQUE AS BENEFICIARIO,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_IMPORTE * DECODE(HTP_ENTRADA_SALIDA,'E',1,0)  AS ENTRADAS,\n       HISTORICO_C_TESORERIA_PAGOS.HTP_IMPORTE * DECODE(HTP_ENTRADA_SALIDA,'E',0,1)  AS SALIDAS\nFROM HISTORICO_C_TESORERIA_PAGOS, CUENTAS_BANCARIAS, HISTORICO_C_TESORERIA\nWHERE HTP_CUENTA_BANCARIA = CUENTAS_BANCARIAS.CTB_CODIGO AND\n      HTP_CUENTA_BANCARIA = '{CTB_CODIGO;Cuenta Bancaria}' and\n      HTP_FECHA_COMP_TESORERIA >= TO_DATE('{HTE_FECHA_COMPROBANTE;Desde la Fecha}','DD-MM-YYYY') AND \n      HTP_FECHA_COMP_TESORERIA <= TO_DATE('{HTP_FECHA_COMP_TESORERIA;Hasta la Fecha}','DD-MM-YYYY') AND\n      HTE_CODIGO_COMPROBANTE = HTP_CODIGO_COMP_TESORERIA AND\n      HTE_SUCURSAL_COMPROBANTE = HTP_SUCURSAL_COMP_TESORERIA AND\n      HTE_NUMERO_COMPROBANTE = HTP_NUMERO_COMP_TESORERIA AND\n      HTE_FECHA_COMPROBANTE = HTP_FECHA_COMP_TESORE\n… (sigue: 1.545 caracteres en total)"
+  },
+  {
+   "codigo": "700",
+   "titulo": "DIF CAMBIO",
+   "n1": "19.12",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "COMPROBANTES_CTAS_CTES",
+    "HISTORICO_COMP_CV"
+   ],
+   "parametros": [
+    "Fecha Desde",
+    "Fecha Hasta"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "MAURO BERARDO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2025-09-23",
+    "quien": [
+     "MAURO BERARDO"
+    ]
+   },
+   "sql": "SELECT MOVIMIENTOS_CTAS_CTES.MCT_ENTIDAD,\n         ENT_NOMBRE,\n         MOVIMIENTOS_CTAS_CTES.MCT_CODIGO_COMPROBANTE,\n         NVL (MOVIMIENTOS_CTAS_CTES.MCT_SUCURSAL_COMPROBANTE, 0)\n            AS MCT_SUCURSAL_COMPROBANTE,\n         MOVIMIENTOS_CTAS_CTES.MCT_NUMERO_COMPROBANTE,\n         MOVIMIENTOS_CTAS_CTES.MCT_FECHA_VENCIMIENTO,\n         ROUND (MOVIMIENTOS_CTAS_CTES.MCT_TIPO_CAMBIO_EMISION, 4)\n            AS TIPO_CAMBIO_EMISION,\n         SUM (ROUND (MOVIMIENTOS_CTAS_CTES.MCT_IMPORTE_COMPROBANTE, 2))\n            AS IMPORTE_COMPROBANTE,\n         ROUND (\n            SUM (\n               MOVIMIENTOS_CTAS_CTES.MCT_IMPORTE_COMPROBANTE\n               * DECODE (COMPROBANTES_CTAS_CTES.CCC_TIPO_MOVIMIENTO,\n                         'Débito', -1,\n                         1))\n            - SUM (\n                 MOVIMIENTOS_CTAS_CTES.MCT_IMPORTE_A_AJUSTAR\n                 * DECODE (COMPROBANTES_CTAS_CTES.CCC_TIPO_MOVIMIENTO,\n                           'Débito', -1,\n                           1))\n            + NVL (CON_ND_NC.TOT_DOCUMENTADO, 0),\n            2)\n            AS IMPORTE_AJUSTE\n    FROM COMPROBANTES_CTAS_CTES,\n         entidades,\n         MOVIMIENTOS_CTAS_CTES,\n         (  SELECT HISTORICO_COMP_CV_ARTICULOS.HCA_COMP_ORIGEN,\n                   HISTORICO_COMP_CV_ARTICULOS.HCA_SUC_ORIGEN,\n                   HISTORICO_COMP_CV_ARTICULOS.HCA_NRO_ORIGEN,\n                   HISTORICO_COMP_CV_ARTICULOS.HCA_FECHA_ORIGEN,\n                   SUM (\n                      HCA_TOTAL_NETO\n   \n… (sigue: 6.776 caracteres en total)"
+  },
+  {
+   "codigo": "7777",
+   "titulo": "MODIF TAL LIQUIDACIONES GIULIANO",
+   "n1": "2.15",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TALONARIOS"
+   ],
+   "parametros": [
+    "Ultimo Numero:"
+   ],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "GIULIANO SERRA",
+    "LEONARDO GARDELLA"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 0,
+    "baja": 0,
+    "ult": "2020-01-20",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE TALONARIOS\nSET TAL_ULTIMO_NUMERO = '{TAL_ULTIMO_NUMERO;Ultimo Numero:}'\nWHERE TAL_CODIGO = 7777;"
+  },
+  {
+   "codigo": "789",
+   "titulo": "SYNGENTA",
+   "n1": "T.03",
+   "tipo": "Cambio de parámetro",
+   "verbo": "UPDATE",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [
+    "Entidad Syngenta"
+   ],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "ESTEFANIA ELESCANO",
+    "JAVIER GONZALEZ",
+    "JONATHAN PEÑALOZA",
+    "PABLO BRAMAJO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 6,
+    "baja": 0,
+    "ult": "2025-02-06",
+    "quien": [
+     "LEONARDO GARDELLA",
+     "MARCOS DURANA",
+     "MAURICIO CANEPA",
+     "NICOLAS CERVELLINI",
+     "PABLO BRAMAJO",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE TABLAS\nSET TAB_VALOR = {TAB_VALOR;Entidad Syngenta}\nWHERE TAB_CLAVE3 = 'Codigo Entidad Syngenta';"
+  },
+  {
+   "codigo": "8",
+   "titulo": "INSERT FIRMA ALE SERE",
+   "n1": "2.01",
+   "tipo": "Alta de datos",
+   "verbo": "INSERT",
+   "tablas": [
+    "DOCUMENTOS_CAMPOS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "LUCAS MOLINA"
+   ],
+   "aud": null,
+   "sql": "INSERT INTO SYSADMIN.DOCUMENTOS_CAMPOS\n   (DDC_CODIGO_DOCUMENTO, DDC_ORDEN, DDC_CAMPO, DDC_TIPO_CAMPO, DDC_TEXTO, DDC_X, DDC_Y, DDC_ANCHO, DDC_ALTO, DDC_FONT_NAME, DDC_FONT_SIZE, DDC_FONT_BOLD, DDC_ALINEACION, DDC_VISIBLE)\n Values\n   ('CTFV', 924, 'Picture3', 'Picture', \n    '\\\\server\\D\\Algoritmo\\Componentes Client\\Recursos\\BitMaps\\FSere.jpg', 6875, 13644, 1695, 1155, \n    'Draft 12cpi', 10, 'No', '0', 'Sí');"
+  },
+  {
+   "codigo": "8678",
+   "titulo": "CAMBIO DE CATEGORIA DE ENTIDADES",
+   "n1": "19.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [
+    "Nueva categoria",
+    "Lista entidades"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "JONAS BYRNE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 3,
+    "baja": 0,
+    "ult": "2021-12-07",
+    "quien": [
+     "JONAS BYRNE",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.ENTIDADES E\nSET\n\tE.ENT_CATEGORIA = {ENT_CATEGORIA;Nueva categoria}\nWHERE\n\tE.ENT_CODIGO IN ( {SQL_COMANDO;Lista entidades} )\n\tAND\n\tE.ENT_TIPO_ENTIDAD = 3;"
+  },
+  {
+   "codigo": "8679",
+   "titulo": "INACTIVAR LISTA DE CUENTAS (ENTIDADES)",
+   "n1": "19.02",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "ENTIDADES"
+   ],
+   "parametros": [],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "JONAS BYRNE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 28,
+    "baja": 0,
+    "ult": "2021-12-07",
+    "quien": [
+     "JONAS BYRNE",
+     "RODRIGO MANGAS"
+    ]
+   },
+   "sql": "UPDATE\n\tSYSADMIN.ENTIDADES E\nSET\n\tE.ENT_INACTIVA = 'Sí'\nWHERE\n\tE.ENT_CODIGO IN (' 165562')\n\tAND\n\tE.ENT_TIPO_ENTIDAD = 3;"
+  },
+  {
+   "codigo": "9",
+   "titulo": "BORRA FIRMA ALE SERE",
+   "n1": "2.01",
+   "tipo": "Borrado de datos",
+   "verbo": "DELETE",
+   "tablas": [
+    "DOCUMENTOS_CAMPOS"
+   ],
+   "parametros": [],
+   "usuarios": 2,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA",
+    "LUCAS MOLINA"
+   ],
+   "aud": null,
+   "sql": "DELETE SYSADMIN.DOCUMENTOS_CAMPOS\nWHERE ddc_codigo_documento = 'CTFV' and DDC_TEXTO = '\\\\server\\D\\Algoritmo\\Componentes Client\\Recursos\\BitMaps\\FSere.jpg';"
+  },
+  {
+   "codigo": "900",
+   "titulo": "CAMBIAR \"F\" FLETE CORTO AFIP",
+   "n1": "3.03",
+   "tipo": "Consulta",
+   "verbo": "SELECT",
+   "tablas": [
+    "TABLAS"
+   ],
+   "parametros": [
+    "Usuario ALG:",
+    "Cod. Traz:"
+   ],
+   "usuarios": 1,
+   "usuarios_lista": [
+    "LEONARDO GARDELLA"
+   ],
+   "aud": null,
+   "sql": "SELECT * FROM TABLAS\nWHERE TAB_CLAVE1 = 'Cereales'\nAND TAB_CLAVE2 = 'Egreso Camiones'\nAND TAB_CLAVE3 = 'C.T.G.'\nAND TAB_CLAVE4 = '{TAB_CLAVE4;Usuario ALG:}'\n\nUPDATE TABLAS\nSET TAB_VALOR = '{TAB_VALOR;Cod. Traz:}'\nWHERE TAB_CLAVE1 = 'Cereales'\nAND TAB_CLAVE2 = 'Egreso Camiones'\nAND TAB_CLAVE3 = 'C.T.G.'\nAND TAB_CLAVE4 = '{TAB_CLAVE4;Usuario ALG:}'"
+  },
+  {
+   "codigo": "9000",
+   "titulo": "AJUSTA CONFIR FLETE ALMACENAJE",
+   "n1": "2.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "CONFIRMACIONES_VENTAS"
+   ],
+   "parametros": [],
+   "usuarios": 4,
+   "usuarios_lista": [
+    "CAMILA PEREZ",
+    "MARCELA ARCE",
+    "MAURICIO CANEPA",
+    "ZULMA FERRERO"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 4,
+    "baja": 0,
+    "ult": "2022-05-17",
+    "quien": [
+     "MAURICIO CANEPA"
+    ]
+   },
+   "sql": "UPDATE sysadmin.CONFIRMACIONES_VENTAS cnv \nSET cnv.CNV_USA_FLETE = 'Sí', \ncnv.CNV_USA_ALMACENAJE  = 'Sí' \nWHERE CNV_FECHA_EMISION >= to_date('01/11/2021', 'DD/MM/YYYY')\nand CNV_INDICADOR = 1;"
+  },
+  {
+   "codigo": "999",
+   "titulo": "APLICA CTACTE A CONF VENTA",
+   "n1": "2.01",
+   "tipo": "Actualización de datos",
+   "verbo": "UPDATE",
+   "tablas": [
+    "CONFIRMACIONES_VENTAS_TIPOS"
+   ],
+   "parametros": [
+    "Aplica: Sí-No",
+    "Codigo Negocio"
+   ],
+   "usuarios": 3,
+   "usuarios_lista": [
+    "CAMILA VILLEGAS",
+    "LEONARDO GARDELLA",
+    "MARCELA ARCE"
+   ],
+   "aud": {
+    "alta": 1,
+    "modif": 1,
+    "baja": 0,
+    "ult": "2020-03-27",
+    "quien": [
+     "LEONARDO GARDELLA"
+    ]
+   },
+   "sql": "UPDATE CONFIRMACIONES_VENTAS_TIPOS\nSET COT_APLICA_CTA_CTE = '{COT_APLICA_CTA_CTE;Aplica: Sí-No}'\nWHERE COT_TIPO_CONFIRMACION = '{COT_TIPO_CONFIRMACION;Codigo Negocio}';"
+  }
+ ]
+}

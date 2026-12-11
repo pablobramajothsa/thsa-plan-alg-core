@@ -31,6 +31,44 @@ UC_X_N1 = {}
 for _x in (json.load(open(_UC, encoding="utf-8")) if os.path.exists(_UC) else []):
     UC_X_N1.setdefault(_x["idn1"], []).append(_x)
 
+# Sentencias SQL a medida de ALG (las arma scripts/06_sentencias_sql.py desde la exportación de ALG y la auditoría).
+# Van al final de su proceso como CU-<proceso>-SQL-<código de la sentencia>.
+_SQL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentencias_sql.json")
+SQL_X_N1 = {}
+for _x in (json.load(open(_SQL, encoding="utf-8"))["sentencias"] if os.path.exists(_SQL) else []):
+    SQL_X_N1.setdefault(_x["n1"], []).append(_x)
+_CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_DMY = lambda f: f"{f[8:10]}/{f[5:7]}/{f[:4]}" if f else ""
+
+
+def caso_sql(c, x):
+    """Caso de uso de una sentencia SQL de ALG: qué hace hoy y cómo tiene que resolverse en ALG CORE."""
+    a = x["aud"]
+    usu = x["usuarios"] if isinstance(x["usuarios"], str) else f"{x['usuarios']} usuarios habilitados"
+    if x["usuarios_lista"] and not isinstance(x["usuarios"], str):
+        usu += " (" + ", ".join(t.title() for t in x["usuarios_lista"]) + ("…" if x["usuarios"] > len(x["usuarios_lista"]) else "") + ")"
+    hist = (f"Auditoría de ALG: {a['alta']} alta, {a['modif']} modificaciones y {a['baja']} bajas de la sentencia; última el {_DMY(a['ult'])}, "
+            f"por {', '.join(t.title() for t in a['quien'])}." if a else
+            "Sin altas ni modificaciones en la auditoría exportada (llega hasta el 03/02/2026).")
+    n = (a["alta"] + a["modif"]) if a else 0
+    nu = 300 if isinstance(x["usuarios"], str) else x["usuarios"]
+    prio = "Alta" if n >= 10 or nu >= 20 else "Media" if n >= 3 or nu >= 5 else "Baja"
+    if x["tipo"] == "Consulta":
+        res = "ALG CORE ofrece una consulta o reporte con los mismos datos y filtros, sin escribir SQL, y solo la ven los usuarios con permiso."
+    elif x["tipo"] == "Cambio de parámetro":
+        res = "El parámetro se cambia desde la configuración de ALG CORE, con permiso y registro en la auditoría, sin ejecutar SQL sobre la base."
+    else:
+        res = ("La corrección se resuelve con una función de ALG CORE (o un proceso aprobado por Sistemas), con permiso, validaciones y registro "
+               "en la auditoría, sin ejecutar SQL sobre la base.")
+    det = (f"Hoy se hace en ALG con la sentencia SQL {x['codigo']} ({x['tipo'].lower()}). Tablas: {', '.join(x['tablas']) or '-'}. {usu}. {hist} "
+           "Definir con el usuario clave si sigue haciendo falta y cómo se resuelve en ALG CORE.")
+    return dict(negocio=c["negocio"], n0=c["n0"], id=c["id"], n1=c["n1"], accion="Sentencia SQL de ALG", resp=c["lider"], tipo="V",
+                prio=prio, vol=0, ev=("clsSentenciaSQLDS | " + hist) if a else "Sentencia SQL de ALG (sin cambios en la auditoría)",
+                tabs=" ".join(x["tablas"]), cu=f"CU-{c['id']}-SQL-{x['codigo']}", clase="Puntual",
+                variables=", ".join(x["parametros"]) or "-", escenario=f"{x['codigo']} · {x['titulo']} ({x['tipo']})",
+                detalle=det, resultado=res, v0=True, sql=_CTRL.sub("", x["sql"]))
+
+
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAB = os.path.join(ROOT, "Tablas_DB")
 HOY = datetime.date.today().strftime("%d/%m/%Y")
@@ -242,7 +280,13 @@ for c in sorted(cal, key=lambda c: (c["orden"], [int(x) if x.isdigit() else 0 fo
                              detalle=x["detalle"], resultado=x["resultado"], v0=True))
         n_cu += 1
         n_v0 += 1
+    for x in SQL_X_N1.get(c["id"], []):
+        catalogo.append(caso_sql(c, x))
+        n_cu += 1
+        n_v0 += 1
     obs = []
+    if SQL_X_N1.get(c["id"]):
+        obs.append(f"Incluye {len(SQL_X_N1[c['id']])} sentencias SQL a medida de ALG (CU-{c['id']}-SQL-…).")
     if UC_X_N1.get(c["id"]):
         obs.append(f"Incluye {len(UC_X_N1[c['id']])} casos pedidos por usuarios clave (CU-{c['id']}-UC-…).")
     if not acciones:
@@ -454,10 +498,11 @@ txt = [
  ("Cómo se arma cada CU", "Cada proceso N1 se abre en acciones o funcionalidades. Cada acción tiene variables con los valores que existen en ALG. Los escenarios combinatorios se generan de a pares (pairwise): cada combinación de dos valores aparece al menos una vez, con muchos menos casos que el producto completo. "
              "Se agregan escenarios puntuales y negativos o de control (permisos, períodos cerrados, anulaciones, AFIP, crédito, stock)."),
  ("Alcance", "En alcance por defecto. 'Fuera de alcance por defecto': circuito de producción de Siembras Asociadas, visible pero fuera del plan de pruebas hasta que se confirme (hay que controlar el punto de cruce con la facturación). 'A confirmar por el usuario': operaciones de estación de servicio (EESS) de Combustible."),
- ("Qué no contempla", "Consultas y reportes armados a medida (salvo los que pidió un usuario clave), cambios de parámetros del sistema más allá de la parametrización general, la liquidación de comisiones como proceso propio y la modificación o anulación manual de asientos. Si hacen falta, se agregan como casos nuevos."),
+ ("Qué no contempla", "Consultas y reportes armados a medida fuera de las sentencias SQL de ALG (salvo los que pidió un usuario clave), cambios de parámetros del sistema más allá de la parametrización general, la liquidación de comisiones como proceso propio y la modificación o anulación manual de asientos. Si hacen falta, se agregan como casos nuevos."),
  ("Prioridad", "Sale del volumen 2025 en la auditoría de ALG para las transacciones de la acción: Alta ≥ 5.000/año, Media ≥ 500, Baja < 500, 'Sin evidencia ALG' = no hay transacciones (validar con el usuario clave)."),
  ("Tipo H / V", "V = prueba vertical (la funcionalidad dentro del proceso). H = horizontal o integrada (ciclo de punta a punta entre procesos): ver 'ALG CORE - Script de Prueba v0.xlsx', hoja E2E."),
  ("Hojas", "Resumen · Procesos N1 · Catálogo CU · Transacciones ALG · Comprobantes ALG · Variables · Tablas ALG · Hallazgos"),
+ ("Sentencias SQL de ALG", "Los CU-<proceso>-SQL-<código> son las sentencias SQL a medida que hoy se ejecutan en ALG (consultas, cambios de parámetros y correcciones de datos). El detalle dice qué tablas toca, quién la puede usar y su historial en la auditoría (registros clsSentenciaSQLDS); la columna Sentencia SQL trae el texto. Prioridad: Alta con 10 o más altas y modificaciones o 20 o más usuarios habilitados; Media con 3 o más o 5 o más usuarios; si no, Baja."),
  ("Casos de usuarios clave", "Los CU-<proceso>-UC-001, 002… salen de las planillas que cargaron los usuarios clave (carpeta Key User - Usuarios Claves) y que el catálogo no tenía o cubría en parte. El Detalle del caso dice quién lo pidió, en qué fila y a qué caso amplía. Entran todos en el Script de Prueba."),
  ("Para los usuarios clave", "En 'Catálogo CU', completar 'Validación usuario clave' (Validado / Modificar / No aplica / Agregar caso) y 'Observaciones'. Los casos nuevos se agregan copiando una fila y usando el siguiente número de CU."),
  ("Regenerar", "Los scripts de la carpeta 'scripts' regeneran estos archivos con una nueva exportación de ALG: 01_resumir_auditoria.py y luego 02_generar_base_cu.py. La casuística se edita en scripts/casuistica.py."),
@@ -474,10 +519,10 @@ ws.column_dimensions["B"].width = 130
 ws_cat = wb.create_sheet("Catálogo CU")
 hdr = ["ID CU", "Negocio", "Nivel 0", "id N1", "Nivel 1", "Acción / Funcionalidad", "Variables", "Escenario", "Detalle del caso",
        "Resultado esperado", "Responsable del Caso", "Tipo H / V", "Clase de caso", "Prioridad", "Vol. ALG 2025 (acción)",
-       "Evidencia ALG (clase|acción|comprobante)", "Tablas ALG", "En Script v0", "Validación usuario clave", "Observaciones", "Alcance"]
+       "Evidencia ALG (clase|acción|comprobante)", "Tablas ALG", "En Script v0", "Validación usuario clave", "Observaciones", "Alcance", "Sentencia SQL (ALG)"]
 rows = [[x["cu"], x["negocio"], x["n0"], x["id"], x["n1"], x["accion"], x["variables"], x["escenario"], x["detalle"], x["resultado"],
-         x["resp"], x["tipo"], x["clase"], x["prio"], x["vol"], x["ev"], x["tabs"], "Sí" if x["v0"] else "No", "Pendiente", "", x["alcance"]] for x in catalogo]
-tabla(ws_cat, hdr, rows, [16, 14, 22, 7, 26, 30, 22, 34, 50, 55, 22, 7, 13, 11, 10, 40, 34, 8, 14, 30, 24], input_cols=(19, 20))
+         x["resp"], x["tipo"], x["clase"], x["prio"], x["vol"], x["ev"], x["tabs"], "Sí" if x["v0"] else "No", "Pendiente", "", x["alcance"], x.get("sql", "")] for x in catalogo]
+tabla(ws_cat, hdr, rows, [16, 14, 22, 7, 26, 30, 22, 34, 50, 55, 22, 7, 13, 11, 10, 40, 34, 8, 14, 30, 24, 60], input_cols=(19, 20))
 for i in range(2, len(rows) + 2):
     ws_cat.cell(row=i, column=15).number_format = "#,##0"
 dv = DataValidation(type="list", formula1='"Pendiente,Validado,Modificar,No aplica,Agregar caso"', allow_blank=True)
@@ -616,11 +661,15 @@ tabla(ws_e, hdr_e, rows_e, [11, 8, 30, 14, 5, 6, 26, 18, 50, 14, 45, 16, 35, 11,
 ws_pv = wb2.create_sheet("Pruebas Verticales")
 rows_v = []
 k = 0
-for x in sorted(catalogo, key=lambda x: "-UC-" in x["cu"]):  # los de usuarios clave al final: no corre la numeración PV
+for x in sorted(catalogo, key=lambda x: 2 if "-SQL-" in x["cu"] else "-UC-" in x["cu"]):  # agregados al final: no corre la numeración PV
     if not x["v0"]:
         continue
     k += 1
-    if x["clase"] == "Negativo / control":
+    if "-SQL-" in x["cu"]:
+        pasos = ("1) Ingresar con un usuario del rol del proceso.\n2) Resolver en ALG CORE lo que hoy hace la sentencia SQL "
+                 f"({x['escenario']}), sin SQL directo.\n3) Comparar el resultado con lo que devuelve o cambia la sentencia en ALG.\n"
+                 "4) Verificar el permiso (solo los usuarios habilitados) y el registro en la auditoría.\n5) Registrar la evidencia.")
+    elif x["clase"] == "Negativo / control":
         pasos = (f"1) Ingresar con un usuario del rol del proceso.\n2) Provocar la condición: {x['detalle']}\n"
                  "3) Verificar la respuesta del sistema.\n4) Verificar que no queden registros parciales (stock, cuenta corriente, contabilidad).")
     else:

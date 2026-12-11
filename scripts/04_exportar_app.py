@@ -56,9 +56,9 @@ for r in cat:
                s(d["Escenario"]), s(d["Detalle del caso"]), s(d["Resultado esperado"]), s(d["Responsable del Caso"]), d["Clase de caso"],
                d["Prioridad"], d["Vol. ALG 2025 (acción)"] or 0, s(d["Evidencia ALG (clase|acción|comprobante)"]), s(d["Tablas ALG"]),
                d["En Script v0"] == "Sí", p[0] if p else "", s(p[hp.index("Precondiciones")]) if p else "", s(p[hp.index("Pasos")]) if p else "",
-               ciclo, regr == "Sí", s(d.get("Alcance")) or "En alcance"])
+               ciclo, regr == "Sí", s(d.get("Alcance")) or "En alcance", s(d.get("Sentencia SQL (ALG)"))])
 guardar("cu.json", {"campos": ["id", "negocio", "n0", "idn1", "n1", "accion", "variables", "escenario", "detalle", "resultado", "responsable",
-                               "clase", "prioridad", "vol", "evidencia", "tablas", "v0", "pv", "precond", "pasos", "ciclo", "regr", "alcance"], "filas": cu})
+                               "clase", "prioridad", "vol", "evidencia", "tablas", "v0", "pv", "precond", "pasos", "ciclo", "regr", "alcance", "sql"], "filas": cu})
 
 h, pr = hoja(BASE, "Procesos N1")
 guardar("procesos.json", {"campos": [str(x) for x in h], "filas": [[s(v) for v in r] for r in pr]})
