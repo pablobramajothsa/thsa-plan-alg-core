@@ -94,7 +94,7 @@ cal = []
 for r in wb_src["CalendarioFINAL"].iter_rows(min_row=4, values_only=True):
     if r[4] is None:
         continue
-    cal.append(dict(orden=r[0], negocio=s(r[1]), lider=s(r[2]), n0=s(r[3]), id=s(r[4]), n1=s(r[5]), dias=r[6]))
+    cal.append(dict(orden=r[0], negocio=s(r[1]), lider=K.USUARIOS_CLAVE.get(s(r[4]), s(r[2])), n0=s(r[3]), id=s(r[4]), n1=s(r[5]), dias=r[6]))
 cal += K.TRANSVERSALES
 cal_by_id = {c["id"]: c for c in cal}
 faltan = [c["id"] for c in cal if c["id"] not in K.P]

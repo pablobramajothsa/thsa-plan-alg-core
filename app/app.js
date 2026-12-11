@@ -16,6 +16,9 @@ const dnum = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.
 const hoy = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
 const sid = k => String(k).replace(/[^A-Za-z0-9_-]/g, '_');
 const uniq = a => [...new Set(a.filter(x => x !== '' && x != null))];
+// Los responsables vienen como "Ana / Juan" (y en UAT, separados por coma): el filtro trabaja por persona.
+const personas = t => String(t ?? '').split(/[\/,]/).map(x => x.trim()).filter(x => x && x !== '(a definir)');
+const deUC = (uc, ...textos) => !uc || textos.some(t => personas(t).includes(uc));
 const PAG = 50;
 
 const EST_EJEC = ['Pendiente', 'OK', 'Error', 'Bloqueado', 'N/A'];
@@ -44,7 +47,7 @@ function toast(msg, err) {
 const objs = j => j.filas.map(r => Object.fromEntries(j.campos.map((c, i) => [c, r[i]])));
 
 // ---------------------------------------------------------------- datos
-let CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, PLAN_BASE = null, BASE_IDX = {}, IT = [], CUX = {}, E2EN = {};
+let CU = [], PROC = [], E2E = [], UAT = [], DATOS = null, PLAN = null, PLAN_BASE = null, BASE_IDX = {}, IT = [], CUX = {}, E2EN = {}, UCLAVES = [], LIDER_N1 = {};
 async function cargar() {
   const nombres = ['cu', 'procesos', 'e2e', 'uat', 'datos', 'plan'];
   let listos = 0;
@@ -60,6 +63,8 @@ async function cargar() {
     if (c.ciclo) IT.push({ key: `${c.ciclo}-${c.id}`, ciclo: c.ciclo, id: c.id, negocio: c.negocio, idn1: c.idn1, texto: `${c.accion} · ${c.escenario}`, prioridad: c.prioridad, cu: c });
     if (c.regr) IT.push({ key: `IT3R-${c.id}`, ciclo: 'IT3', regr: true, id: c.id, negocio: c.negocio, idn1: c.idn1, texto: `Regresión · ${c.accion} · ${c.escenario}`, prioridad: c.prioridad, cu: c });
   }
+  LIDER_N1 = Object.fromEntries(PROC.map(p => [String(p['id N1']), p['Líder']]));
+  UCLAVES = uniq([...CU, ...PROC].flatMap(x => personas(x.responsable ?? x['Líder']))).sort((a, b) => a.localeCompare(b, 'es'));
   for (const [cid, e] of Object.entries(E2EN)) IT.push({ key: `IT2-${cid}`, ciclo: 'IT2', id: cid, negocio: e.negocio, idn1: 'E2E', texto: `Ciclo E2E: ${e.nombre} (${e.pasos.length} pasos)`, prioridad: 'Alta', e2e: cid });
 }
 
@@ -259,14 +264,16 @@ const estGen = (k, def) => (S.est[k] && S.est[k].estado) || def;
 
 // ---------------------------------------------------------------- listas genéricas con filtro, tabla y detalle
 const sel = (id, label, opciones, valor) => `<label class="th-field"><span class="th-label">${esc(label)}</span><select class="th-select" data-f="${id}"><option value="">Todos</option>${opciones.map(o => `<option${o === valor ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+const selUC = f => sel('uc', 'Usuario clave', UCLAVES, f.uc);
+const ucIT = r => r.e2e ? E2EN[r.e2e].pasos.map(p => LIDER_N1[p.idn1]) : [r.cu.responsable];
 const buscar = (valor, ph) => `<label class="th-field"><span class="th-label">Buscar</span><input class="th-input" data-f="q" value="${esc(valor || '')}" placeholder="${esc(ph)}"></label>`;
 
 const LISTAS = {
   catalogo: {
-    filtros: f => [sel('negocio', 'Negocio', uniq(CU.map(c => c.negocio)), f.negocio), sel('idn1', 'Proceso N1', uniq(CU.filter(c => !f.negocio || c.negocio === f.negocio).map(c => c.idn1 + ' ' + c.n1)), f.idn1),
+    filtros: f => [sel('negocio', 'Negocio', uniq(CU.map(c => c.negocio)), f.negocio), selUC(f), sel('idn1', 'Proceso N1', uniq(CU.filter(c => !f.negocio || c.negocio === f.negocio).map(c => c.idn1 + ' ' + c.n1)), f.idn1),
       sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), sel('clase', 'Clase', ['Combinatorio', 'Puntual', 'Negativo / control'], f.clase),
       sel('val', 'Validación', EST_VAL, f.val), buscar(f.q, 'ID, acción, escenario, responsable…')],
-    filas: f => CU.filter(c => (!f.negocio || c.negocio === f.negocio) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
+    filas: f => CU.filter(c => (!f.negocio || c.negocio === f.negocio) && deUC(f.uc, c.responsable) && (!f.idn1 || (c.idn1 + ' ' + c.n1) === f.idn1) && (!f.prioridad || c.prioridad === f.prioridad)
       && (!f.clase || c.clase === f.clase) && (!f.val || estVal(c.id) === f.val) && txt(f.q, c.id, c.accion, c.escenario, c.responsable, c.n1)),
     clave: c => c.id,
     cab: ['ID', 'N1', 'Acción / escenario', 'Prioridad', 'Validación'],
@@ -274,8 +281,8 @@ const LISTAS = {
     detalle: c => fichaCU(c) + formulario('val', c.id, EST_VAL, S.val[c.id], 'Guardar validación', false),
   },
   procesos: {
-    filtros: f => [sel('negocio', 'Negocio', uniq(PROC.map(p => p.Negocio)), f.negocio), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), buscar(f.q, 'ID, proceso, líder…')],
-    filas: f => PROC.filter(p => (!f.negocio || p.Negocio === f.negocio) && (!f.prioridad || p.Prioridad === f.prioridad) && txt(f.q, p['id N1'], p['Nivel 1'], p['Líder'])),
+    filtros: f => [sel('negocio', 'Negocio', uniq(PROC.map(p => p.Negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad), buscar(f.q, 'ID, proceso, líder…')],
+    filas: f => PROC.filter(p => (!f.negocio || p.Negocio === f.negocio) && deUC(f.uc, p['Líder']) && (!f.prioridad || p.Prioridad === f.prioridad) && txt(f.q, p['id N1'], p['Nivel 1'], p['Líder'])),
     clave: p => p['id N1'],
     cab: ['ID', 'Proceso N1', 'Negocio', 'Casos', 'Validados', 'Vol. ALG 2025', 'Prioridad'],
     fila: p => { const cs = CU.filter(c => c.idn1 === String(p['id N1'])); const v = cs.filter(c => estVal(c.id) === 'Validado').length;
@@ -286,9 +293,9 @@ const LISTAS = {
       <div class="acciones" style="margin-top:16px"><button class="th-btn th-btn--primario th-btn--sm" data-act="ver-cu" data-n1="${esc(p['id N1'] + ' ' + p['Nivel 1'])}" data-neg="${esc(p.Negocio)}">Ver sus casos de uso</button></div>`,
   },
   'pruebas-it': {
-    filtros: f => [sel('ciclo', 'Ciclo', ['IT1', 'IT2', 'IT3'], f.ciclo), sel('negocio', 'Negocio', uniq(IT.map(r => r.negocio)), f.negocio), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad),
+    filtros: f => [sel('ciclo', 'Ciclo', ['IT1', 'IT2', 'IT3'], f.ciclo), sel('negocio', 'Negocio', uniq(IT.map(r => r.negocio)), f.negocio), selUC(f), sel('prioridad', 'Prioridad', ['Alta', 'Media', 'Baja', 'Sin evidencia ALG'], f.prioridad),
       sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'ID, acción, escenario…')],
-    filas: f => IT.filter(r => (!f.ciclo || r.ciclo === f.ciclo) && (!f.negocio || r.negocio === f.negocio) && (!f.prioridad || r.prioridad === f.prioridad)
+    filas: f => IT.filter(r => (!f.ciclo || r.ciclo === f.ciclo) && (!f.negocio || r.negocio === f.negocio) && deUC(f.uc, ...ucIT(r)) && (!f.prioridad || r.prioridad === f.prioridad)
       && (!f.estado || estEjec(r.key) === f.estado) && txt(f.q, r.id, r.texto)),
     clave: r => r.key,
     cab: ['ID', 'Ciclo', 'Negocio', 'N1', 'Prueba', 'Prioridad', 'Estado'],
@@ -296,8 +303,8 @@ const LISTAS = {
     detalle: r => (r.e2e ? fichaE2E(r.e2e) : fichaCU(r.cu, true)) + formulario('ejec', r.key, EST_EJEC, S.ejec[r.key], 'Guardar resultado', true, r),
   },
   e2e: {
-    filtros: f => [sel('ciclo', 'Ciclo', Object.keys(E2EN).map(k => `${k} ${E2EN[k].nombre}`), f.ciclo), sel('negocio', 'Negocio', uniq(E2E.map(p => p.negocio)), f.negocio), sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'Paso, rol, acción…')],
-    filas: f => E2E.filter(p => (!f.ciclo || f.ciclo.startsWith(p.ciclo + ' ')) && (!f.negocio || p.negocio === f.negocio) && (!f.estado || estEjec('E2E-' + p.id) === f.estado) && txt(f.q, p.id, p.rol, p.accion, p.n1)),
+    filtros: f => [sel('ciclo', 'Ciclo', Object.keys(E2EN).map(k => `${k} ${E2EN[k].nombre}`), f.ciclo), sel('negocio', 'Negocio', uniq(E2E.map(p => p.negocio)), f.negocio), selUC(f), sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'Paso, rol, acción…')],
+    filas: f => E2E.filter(p => (!f.ciclo || f.ciclo.startsWith(p.ciclo + ' ')) && (!f.negocio || p.negocio === f.negocio) && deUC(f.uc, LIDER_N1[p.idn1]) && (!f.estado || estEjec('E2E-' + p.id) === f.estado) && txt(f.q, p.id, p.rol, p.accion, p.n1)),
     clave: p => p.id,
     cab: ['Paso', 'Ciclo', 'Rol', 'Acción', 'Control', 'Estado'],
     fila: p => `<td class="id">${esc(p.id)}</td><td>${esc(p.ciclo)}</td><td>${esc(p.rol)}</td><td class="wrap">${esc(p.accion)}</td><td>${esc(p.control)}</td><td>${st(estEjec('E2E-' + p.id))}</td>`,
@@ -307,9 +314,9 @@ const LISTAS = {
       + formulario('ejec', 'E2E-' + p.id, EST_EJEC, S.ejec['E2E-' + p.id], 'Guardar resultado', true, { ciclo: 'IT2', id: p.id, negocio: p.negocio, idn1: p.idn1 }),
   },
   uat: {
-    filtros: f => [sel('ciclo', 'Ciclo', ['UAT1', 'UAT2'], f.ciclo), sel('negocio', 'Negocio', uniq(UAT.map(u => u.negocio)), f.negocio), sel('origen', 'Origen', uniq(UAT.map(u => u.origen)), f.origen),
+    filtros: f => [sel('ciclo', 'Ciclo', ['UAT1', 'UAT2'], f.ciclo), sel('negocio', 'Negocio', uniq(UAT.map(u => u.negocio)), f.negocio), selUC(f), sel('origen', 'Origen', uniq(UAT.map(u => u.origen)), f.origen),
       sel('estado', 'Estado', EST_EJEC, f.estado), buscar(f.q, 'ID, escenario, usuario clave…')],
-    filas: f => UAT.filter(u => (!f.ciclo || u.ciclo === f.ciclo) && (!f.negocio || u.negocio === f.negocio) && (!f.origen || u.origen === f.origen)
+    filas: f => UAT.filter(u => (!f.ciclo || u.ciclo === f.ciclo) && (!f.negocio || u.negocio === f.negocio) && deUC(f.uc, u.usuario) && (!f.origen || u.origen === f.origen)
       && (!f.estado || estEjec('UAT-' + u.id) === f.estado) && txt(f.q, u.id, u.ref, u.escenario, u.usuario)),
     clave: u => u.id,
     cab: ['ID', 'Ciclo', 'Origen', 'Negocio', 'Escenario', 'Estado'],
@@ -389,8 +396,15 @@ function vistaLista(v) {
     <div class="th-toolbar__actions">${v === 'defectos' ? `<button class="th-btn th-btn--primario" data-act="nuevo-def"${desh('def')}><svg class="th-icon"><use href="#i-mas"/></svg>Nuevo defecto</button>` : ''}<button class="th-btn th-btn--secundario" data-act="limpiar">Limpiar</button></div></div></section>
     <div class="th-split"><div id="lst"></div><aside class="th-card det" id="det" aria-live="polite"></aside></div>`;
 }
+const roFiltros = 'ResizeObserver' in window ? new ResizeObserver(() => medirFiltros()) : null;
+function medirFiltros() {
+  const tb = $('.toolbar-card'); if (!tb) return;
+  document.documentElement.style.setProperty('--filtros-h', tb.offsetHeight + 'px');
+  if (roFiltros && !tb.dataset.obs) { tb.dataset.obs = 1; roFiltros.observe(tb); }
+}
 function dibujarLista() {
   const v = S.vista, L = LISTAS[v]; if (!L) return;
+  medirFiltros();
   const f = S.f[v] || {}, filas = L.filas(f), p = Math.min(S.pag[v] || 0, Math.max(0, Math.ceil(filas.length / PAG) - 1));
   S.pag[v] = p;
   const sl = S.sel[v], vis = filas.slice(p * PAG, p * PAG + PAG);

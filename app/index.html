@@ -12,7 +12,12 @@
 /* Extensiones de la app ALG CORE sobre el shell TH */
 .th-content{max-width:1600px}
 .toolbar-card{margin-bottom:16px}
-.det{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto}
+/* Filtros fijos debajo de la barra superior al scrollear (en pantallas angostas ocuparían demasiado) */
+@media (min-width:1101px){
+  .toolbar-card{position:sticky;top:calc(var(--topbar-h) + 8px);z-index:20;box-shadow:0 6px 16px -10px rgba(2,84,62,.35)}
+  #lst{scroll-margin-top:calc(var(--topbar-h) + var(--filtros-h,0px) + 24px)}
+}
+.det{position:sticky;top:calc(var(--topbar-h) + var(--filtros-h,0px) + 24px);max-height:calc(100vh - var(--topbar-h) - var(--filtros-h,0px) - 40px);overflow:auto}
 .det h3{margin:16px 0 6px;font-size:12px;font-weight:600;color:var(--texto-label)}
 .det p,.det pre{margin:0;white-space:pre-wrap;font:inherit;color:var(--texto)}
 .det .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}

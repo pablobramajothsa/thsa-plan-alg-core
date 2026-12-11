@@ -1012,6 +1012,29 @@ P["18.08"] = [
       neg_std=["periodo"]),
 ]
 
+# ---------------------------------------------------------------- Usuarios clave
+# Reemplazan la columna Líder de CalendarioFINAL según la tabla de usuarios clave por área (diciembre 2026).
+# Bajas: Paula Balderrin, Federico Cicarelli, Federico Camiletti, Enzo Olagaray, Santiago Paradela.
+# Altas: Alejandro Sere (Comercial), Cecilia Hormello y Bautista Riscossa (Mesa Comercial), Felipe Gariboldi
+# (Operaciones Plantas), Melisa Pallero (Operaciones Insumos), Zulma Ferrero (Admin / Acopio),
+# Tomás Echecury (Tesorería) y Rodrigo Samaniego (Compras Generales).
+_COMERCIAL = "Nicolás Algozzino / Carina Montoya / Alejandro Sere"
+_MESA_COM = "Leandra Buontempo / Tomás Malaissi / Cecilia Hormello / Bautista Riscossa"
+_LOGISTICA = "Maximiliano Baes / Juan Albano / Luisina Loreti"
+USUARIOS_CLAVE = {
+    **{k: "Cristian Ferrero" for k in ("16.01", "16.02", "16.04", "16.06", "16.08", "16.12")},
+    **{k: _COMERCIAL for k in ("2.01", "2.04", "9.01", "9.03", "15.02", "15.03")},
+    **{k: _MESA_COM for k in ("2.02", "2.03", "2.05", "5.01")},
+    **{k: _LOGISTICA for k in ("2.07", "3.01", "3.02")},
+    **{k: "Camila Perez / Zulma Ferrero" for k in ("2.10", "2.13", "2.14", "2.15", "2.16")},
+    **{k: "Felipe Gariboldi" for k in ("2.12", "4.02")},
+    **{k: "Melisa Pallero" for k in ("10.01", "11.01")},
+    **{k: "Florencia Ordoqui" for k in ("6.01", "6.04", "9.02")},
+    **{k: "Carolina Vitale / Tomás Echecury" for k in ("2.17", "5.03", "6.05", "9.05", "1.04")},
+    **{k: "Gonzalo Perello / Tomás Echecury" for k in ("19.03", "19.04", "19.05", "19.07")},
+    **{k: "Sebastián Rengach / Rodrigo Samaniego" for k in ("1.01", "1.02")},
+}
+
 # ---------------------------------------------------------------- Transversales (propuestos: no están en CalendarioFINAL)
 TRANSVERSALES = [
     dict(orden=99, negocio="Transversal", lider="(a definir)", n0="Seguridad y Accesos", id="T.01", n1="Usuarios, roles, login y auditoría", dias=2),
